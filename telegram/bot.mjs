@@ -2,6 +2,9 @@
 // Usa las mismas fórmulas que basket.html. Sin TELEGRAM_TOKEN solo enseña el mensaje en pantalla.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { picksCard, resultsCard, avatar } from './tarjeta.mjs';
 
 const FILE = new URL('./historial.json', import.meta.url);
 const ESPN = process.env.ESPN_BASE || 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
@@ -76,6 +79,12 @@ export function text(d, { R, P }) {
   return `<b>NBA · ${dia(d)}</b>\n\n${b.join('\n\n')}\n\nSi tu casa paga menos de la mínima, pasa. Es lo más probable, no una ventaja: mira bajas y cuotas antes del partido.\n<a href="${WEB}">Ver todos los partidos</a>`;
 }
 
+export function card(d, { R, P }) {
+  const by = Object.fromEntries(R.map(x => [x.id, x]));
+  return picksCard(dia(d), P.map(x => ({ c: x.c, n: x.legs.map(l => l.n), s: [...new Set(x.legs.map(l => l.id))].map(i => by[i].m + ' · ' + hora(by[i].t)), p: pc(x.p), q: min(x.p) })));
+}
+const caption = P => P.map(x => `<b>${NAME[x.c]}</b>: ${esc(x.legs.map(l => l.n).join(' + '))} · mín. <b>${min(x.p)}</b>`).join('\n') + '\n\nEs lo más probable, no una ventaja. Mira bajas y cuotas antes del partido.';
+
 // --- resultados ---
 export function leg(l, g) { // 1 sale, 0 falla, null nulo, undefined pendiente
   if (!g || /POSTPONED|CANCELED/.test(g.st.name || '')) return null;
@@ -86,13 +95,14 @@ export function leg(l, g) { // 1 sale, 0 falla, null nulo, undefined pendiente
 }
 const settle = r => r.includes(undefined) ? undefined : r.includes(null) ? null : +r.every(Boolean);
 export async function review(S) {
-  const out = [];
+  const out = [], F = [], D = [];
   for (const [d, N] of Object.entries(S.noches)) {
     if (N.hecho) continue;
     const G = Object.fromEntries((await games(d)).map(g => [g.id, g]));
     const rs = N.picks.map(x => settle(x.legs.map(l => leg(l, G[l.id]))));
     if (rs.includes(undefined)) continue;
-    N.picks.forEach((x, i) => { x.r = rs[i] }); N.hecho = true;
+    N.picks.forEach((x, i) => { x.r = rs[i] }); N.hecho = true; D.push(d);
+    N.picks.forEach(x => F.push({ r: x.r, n: x.legs.map(l => l.n), s: [...new Set(x.legs.map(l => l.id))].map(i => G[i] ? `${G[i].ha} ${G[i].sa}-${G[i].sh} ${G[i].hh}` : '').join(' · ') }));
     out.push(`<b>Cómo fue · ${dia(d)}</b>\n` + N.picks.map(x => `${x.r === null ? '➖' : x.r ? '✅' : '❌'} ${esc(x.legs.map(l => l.n).join(' + '))}\n<i>${[...new Set(x.legs.map(l => l.id))].map(i => G[i] ? `${esc(G[i].ha)} ${G[i].sa}-${G[i].sh} ${esc(G[i].hh)}` : '').join(' · ')}</i>`).join('\n'));
   }
   if (!out.length) return null;
@@ -100,7 +110,9 @@ export async function review(S) {
   const tot = Object.entries({ simple: 'Simples', combinada: 'Combinadas', puntos: 'Gana + puntos' }).map(([c, n]) => {
     const l = all.filter(x => x.c === c); return l.length ? `${n}: ${l.filter(x => x.r).length} de ${l.length} (esperado ${num(l.reduce((s, x) => s + x.p, 0))})` : null;
   }).filter(Boolean);
-  return out.join('\n\n') + `\n\n<b>Acumulado</b>\n${tot.join('\n')}`;
+  const T = Object.entries({ simple: 'Simples', combinada: 'Combinadas', puntos: 'Gana + puntos' }).map(([c, n]) => { const l = all.filter(x => x.c === c); return l.length && [n, `${l.filter(x => x.r).length} de ${l.length}`, num(l.reduce((a, x) => a + x.p, 0))] }).filter(Boolean);
+  const texto = out.join('\n\n') + `\n\n<b>Acumulado</b>\n${tot.join('\n')}`;
+  return { texto, img: () => resultsCard(D.length > 1 ? 'Últimas noches' : dia(D[0]), F, T) };
 }
 
 // --- Telegram ---
@@ -110,6 +122,25 @@ async function tg(m, body) {
   catch { throw Error('No se pudo hablar con Telegram') } // sin detalles: la dirección lleva la clave
   if (!j.ok) throw Error('Telegram: ' + j.description);
   return j.result;
+}
+async function form(m, campos, png, nombre = 'photo') {
+  const f = new FormData(); for (const [k, v] of Object.entries(campos)) f.append(k, typeof v === 'string' ? v : JSON.stringify(v));
+  f.append(nombre, new Blob([png]), nombre + (png[0] === 0xff ? '.jpg' : '.png'));
+  let j; try { j = await (await fetch(`${TG}/bot${TOKEN}/${m}`, { method: 'POST', body: f, signal: AbortSignal.timeout(40000) })).json() } catch { throw Error('No se pudo hablar con Telegram') }
+  if (!j.ok) throw Error('Telegram: ' + j.description); return j.result;
+}
+const BOTON = { inline_keyboard: [[{ text: 'Ver todos los partidos', url: WEB, style: 'success' }]] };
+const PERFIL = '2';
+async function perfil() {
+  const paso = async (n, f) => { try { await f(); console.log('Aspecto:', n, 'bien') } catch (e) { console.log('Aspecto:', n, 'no se pudo ·', e.message) } };
+  await paso('descripción', () => tg('setMyDescription', { description: 'Picks de la NBA cada mañana: simple, combinada y gana + puntos, con la cuota mínima que tiene que pagar tu casa.\n\nAl día siguiente, qué acertó y qué falló.\n\nSolo mayores de 18. Nada de esto garantiza ganar.' }));
+  await paso('texto corto', () => tg('setMyShortDescription', { short_description: 'Picks NBA con cuota mínima y resultados a la vista. +18' }));
+  await paso('botón de menú', () => tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Abrir app', web_app: { url: WEB } } }));
+  await paso('foto', async () => {
+    const a = `${tmpdir()}/avatar.png`, b = `${tmpdir()}/avatar.jpg`; writeFileSync(a, avatar());
+    execFileSync('python3', ['-c', 'import sys;from PIL import Image;Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2],quality=95)', a, b], { stdio: 'ignore' });
+    await form('setMyProfilePhoto', { photo: { type: 'static', photo: 'attach://avatar' } }, readFileSync(b), 'avatar');
+  });
 }
 // El repositorio es público: el destino se guarda cifrado con la propia clave del bot.
 const key = () => createHash('sha256').update(TOKEN).digest();
@@ -137,12 +168,22 @@ async function main() {
     S.destino = lock(chat); save();
   }
   const send = t => tg('sendMessage', { chat_id: chat, text: t, parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
+  // tarjeta con imagen; si algo falla al dibujarla, va en texto
+  const foto = async (img, pie, texto) => {
+    let png; try { png = img() } catch { console.log('No se pudo dibujar la tarjeta; va en texto.'); return send(texto) }
+    return form('sendPhoto', { chat_id: chat, ...(pie ? { caption: pie, parse_mode: 'HTML' } : {}), reply_markup: BOTON }, png);
+  };
+  if (process.env.GITHUB_EVENT_NAME === 'push' && S.perfil !== PERFIL) {
+    await perfil();
+    for (let i = 0; i < 4; i++) { const x = noche(+NOW + i * 864e5), M = await make(x); if (M.P.length) { await foto(() => card(x, M), '<b>Muestra del nuevo diseño</b>\n\n' + caption(M.P), text(x, M)); console.log('Muestra enviada.'); break } }
+    S.perfil = PERFIL; save();
+  }
   const r = await review(S);
-  if (r) { await send(r); save(); console.log('Resultados enviados.') }
+  if (r) { await foto(r.img, '', r.texto); save(); console.log('Resultados enviados.') }
   if (S.noches[d]) { console.log('Los picks de hoy ya estaban enviados.'); return }
   const M = await make(d);
   if (!M.P.length) { console.log(M.total ? 'Hay partidos, pero aún sin cuotas.' : 'Hoy no hay partidos por jugar.'); return }
-  await send(text(d, M));
+  await foto(() => card(d, M), caption(M.P), text(d, M));
   S.noches[d] = { enviado: NOW.toISOString(), picks: M.P }; save(); console.log('Picks enviados.');
 }
 if (process.argv[1]?.endsWith('bot.mjs')) main().catch(e => { console.error(e.message); process.exit(1) });
