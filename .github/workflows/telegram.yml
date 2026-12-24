@@ -1,0 +1,33 @@
+name: Picks NBA en Telegram
+on:
+  schedule:
+    - cron: '17 9 * * *'   # 10:17 en Madrid (11:17 en verano)
+    - cron: '17 13 * * *'  # segundo intento; no repite lo ya enviado
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['telegram/bot.mjs', 'telegram/activar.txt', '.github/workflows/telegram.yml']
+permissions:
+  contents: write
+concurrency:
+  group: telegram
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: node telegram/bot.mjs
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      - name: Guardar historial
+        if: always()
+        run: |
+          git add -A telegram
+          git diff --cached --quiet && exit 0
+          git config user.name "Picks NBA"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Historial de picks"
+          git pull -q --rebase && git push -q
