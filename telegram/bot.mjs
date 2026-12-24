@@ -127,7 +127,10 @@ async function main() {
   }
   let chat = S.destino && open(S.destino);
   if (!chat) {
-    const u = (await tg('getUpdates')).find(x => x.message?.chat.type === 'private' && /^\/start/.test(x.message.text || ''));
+    const find = async () => (await tg('getUpdates')).find(x => x.message?.chat.type === 'private');
+    let u = await find();
+    // al activarlo a mano espera hasta 30 minutos a que se pulse Iniciar
+    for (let i = 0; !u && process.env.GITHUB_EVENT_NAME === 'push' && i < 180; i++) { await new Promise(r => setTimeout(r, 10000)); u = await find() }
     if (!u) { console.log('Falta abrir el bot en Telegram y pulsar Iniciar.'); return }
     chat = String(u.message.chat.id);
     await tg('sendMessage', { chat_id: chat, text: '✅ Conectado. Cada mañana con partidos te mandaré los picks de la NBA y cómo fueron los anteriores.' });
