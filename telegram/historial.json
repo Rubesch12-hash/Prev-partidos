@@ -1,5 +1,74 @@
 {
- "noches": {},
+ "noches": {
+  "2026-12-25": {
+   "enviado": "2026-12-25T09:53:41.181Z",
+   "picks": [
+    {
+     "c": "simple",
+     "legs": [
+      {
+       "id": "401909101",
+       "n": "Denver Nuggets +4,5",
+       "k": [
+        "s",
+        "a",
+        4.5
+       ]
+      }
+     ],
+     "p": 0.7400774693023056
+    },
+    {
+     "c": "combinada",
+     "legs": [
+      {
+       "id": "401909101",
+       "n": "Denver Nuggets +4,5",
+       "k": [
+        "s",
+        "a",
+        4.5
+       ]
+      },
+      {
+       "id": "401909099",
+       "n": "Philadelphia 76ers +8,5",
+       "k": [
+        "s",
+        "a",
+        8.5
+       ]
+      }
+     ],
+     "p": 0.540485374055453
+    },
+    {
+     "c": "puntos",
+     "legs": [
+      {
+       "id": "401909098",
+       "n": "Gana Boston Celtics",
+       "k": [
+        "m",
+        "h",
+        0
+       ]
+      },
+      {
+       "id": "401909098",
+       "n": "Más de 214,5 puntos",
+       "k": [
+        "t",
+        "+",
+        214.5
+       ]
+      }
+     ],
+     "p": 0.4994943833502655
+    }
+   ]
+  }
+ },
  "destino": "rCUGRu+ZyaO2PeBZ81WKvcpwEN7+tRwa77zdBQ1azzCJhjNLXdo=",
  "perfil": "2"
 }
