@@ -55,35 +55,42 @@ async function games(d) {
 }
 
 // --- picks ---
+const CUOTA = 1.89;
+function lineas(g) {
+  const q = 1.04 / CUOTA / g.f; if (q > .93) return [];
+  const a = ST * inv(q), F = (s, l) => g.f * cdf((s === '+' ? g.mt - l : l - g.mt) / ST);
+  return [['+', Math.floor(g.mt - a - .5 + 1e-9) + .5], ['-', Math.ceil(g.mt + a - .5 - 1e-9) + .5]].map(([s, l]) => ({ s, l, p: F(s, l) }));
+}
+const pide = x => x.pide ? num(x.pide, 2) : min(x.p);
 export async function make(d) {
   const L = (await games(d)).filter(g => g.st.state === 'pre' && new Date(g.t) > NOW), R = [];
   for (const g of L) {
     const M = market(await J(`${ESPN}summary?event=${g.id}`));
-    if (M) R.push({ id: g.id, t: g.t, m: `${g.ha} @ ${g.hh}`, ...pick(M, g.H, g.A), ou: M.ou, mt: M.mt });
+    if (M) R.push({ id: g.id, t: g.t, m: `${g.ha} @ ${g.hh}`, ...pick(M, g.H, g.A), ou: M.ou, mt: M.mt, f: Math.max(M.ph, 1 - M.ph), w: M.ph >= .5 ? 'h' : 'a', T: M.ph >= .5 ? g.H : g.A });
   }
   R.sort((a, b) => b.p - a.p);
   const leg = x => ({ id: x.id, n: x.n, k: x.k }), P = [];
   if (R[0]) P.push({ c: 'simple', legs: [leg(R[0])], p: R[0].p });
   if (R[1]) P.push({ c: 'combinada', legs: [leg(R[0]), leg(R[1])], p: R[0].p * R[1].p });
-  const g = R.find(x => x.k[0] === 'm');
-  if (g) {
-    const l = Math.floor(g.mt - ST * inv(.74)) + .5;
-    P.push({ c: 'puntos', legs: [leg(g), { id: g.id, n: `Más de ${num(l)} puntos`, k: ['t', '+', l] }], p: g.p * cdf((g.mt - l) / ST) });
-  }
-  return { total: L.length, R, P };
+  // favorito + más/menos puntos, con la línea que deja un 4 % a favor si la casa paga CUOTA
+  const V = R.flatMap(g => lineas(g).map(x => ({ c: 'valor', pide: CUOTA, f: g.f, s: x.s, p: x.p, legs: [{ id: g.id, n: `Gana ${g.T}`, k: ['m', g.w, 0] }, { id: g.id, n: `${x.s === '+' ? 'Más' : 'Menos'} de ${num(x.l)} puntos`, k: ['t', x.s, x.l] }] })))
+    .sort((a, b) => (a.s === '-') - (b.s === '-') || Math.abs(a.f - .7) - Math.abs(b.f - .7)).map(({ f, s, ...x }) => x);
+  if (V[0]) P.unshift(V[0]);
+  return { total: L.length, R, P, otras: V.slice(1, 5) };
 }
-const NAME = { simple: '🎯 Pick simple', combinada: '🔗 Combinada', puntos: '🏀 Gana + puntos' };
-export function text(d, { R, P }) {
+const NAME = { valor: '💎 Valor', simple: '🎯 Pick simple', combinada: '🔗 Combinada', puntos: '🏀 Gana + puntos' };
+export function text(d, { R, P, otras }) {
   const by = Object.fromEntries(R.map(x => [x.id, x]));
-  const b = P.map(x => `<b>${NAME[x.c]}</b>\n${x.legs.map(l => '• ' + esc(l.n)).join('\n')}\n<i>${[...new Set(x.legs.map(l => l.id))].map(i => esc(by[i].m) + ', ' + hora(by[i].t)).join(' · ')}</i>\nSale un ${pc(x.p)} · cuota mínima <b>${min(x.p)}</b>`);
-  return `<b>NBA · ${dia(d)}</b>\n\n${b.join('\n\n')}\n\nSi tu casa paga menos de la mínima, pasa. Es lo más probable, no una ventaja: mira bajas y cuotas antes del partido.\n<a href="${WEB}">Ver todos los partidos</a>`;
+  const b = P.map(x => `<b>${NAME[x.c]}</b>\n${x.legs.map(l => '• ' + esc(l.n)).join('\n')}\n<i>${[...new Set(x.legs.map(l => l.id))].map(i => esc(by[i].m) + ', ' + hora(by[i].t)).join(' · ')}</i>\nSale un ${pc(x.p)} · ${x.pide ? 'juégala solo si pagan' : 'cuota mínima'} <b>${pide(x)}</b>`);
+  return `<b>NBA · ${dia(d)}</b>\n\n${b.join('\n\n')}${mas(otras)}\n\nSi tu casa paga menos de la mínima, pasa. Es lo más probable, no una ventaja: mira bajas y cuotas antes del partido.\n<a href="${WEB}">Ver todos los partidos</a>`;
 }
 
 export function card(d, { R, P }) {
   const by = Object.fromEntries(R.map(x => [x.id, x]));
-  return picksCard(dia(d), P.map(x => ({ c: x.c, n: x.legs.map(l => l.n), s: [...new Set(x.legs.map(l => l.id))].map(i => by[i].m + ' · ' + hora(by[i].t)), p: pc(x.p), q: min(x.p) })));
+  return picksCard(dia(d), P.map(x => ({ c: x.c, n: x.legs.map(l => l.n), s: [...new Set(x.legs.map(l => l.id))].map(i => by[i].m + ' · ' + hora(by[i].t)), p: pc(x.p), q: pide(x), e: x.pide ? 'si pagan' : 'mínima' })));
 }
-const caption = P => P.map(x => `<b>${NAME[x.c]}</b>: ${esc(x.legs.map(l => l.n).join(' + '))} · mín. <b>${min(x.p)}</b>`).join('\n') + '\n\nEs lo más probable, no una ventaja. Mira bajas y cuotas antes del partido.';
+const mas = o => o?.length ? '\n\n<b>Otras opciones a ' + num(CUOTA, 2) + '</b>\n' + o.map(x => '• ' + esc(x.legs.map(l => l.n).join(' + '))).join('\n') : '';
+const caption = ({ P, otras }) => P.map(x => `<b>${NAME[x.c]}</b>: ${esc(x.legs.map(l => l.n).join(' + '))} · ${x.pide ? 'solo si pagan' : 'mín.'} <b>${pide(x)}</b>`).join('\n') + mas(otras) + '\n\nEs lo más probable, no una ventaja. Mira bajas y cuotas antes del partido.';
 
 // --- resultados ---
 export function leg(l, g) { // 1 sale, 0 falla, null nulo, undefined pendiente
@@ -107,10 +114,10 @@ export async function review(S) {
   }
   if (!out.length) return null;
   const all = Object.values(S.noches).flatMap(n => n.picks).filter(x => x.r === 0 || x.r === 1);
-  const tot = Object.entries({ simple: 'Simples', combinada: 'Combinadas', puntos: 'Gana + puntos' }).map(([c, n]) => {
+  const tot = Object.entries({ valor: 'Valor a 1,89', simple: 'Simples', combinada: 'Combinadas', puntos: 'Gana + puntos' }).map(([c, n]) => {
     const l = all.filter(x => x.c === c); return l.length ? `${n}: ${l.filter(x => x.r).length} de ${l.length} (esperado ${num(l.reduce((s, x) => s + x.p, 0))})` : null;
   }).filter(Boolean);
-  const T = Object.entries({ simple: 'Simples', combinada: 'Combinadas', puntos: 'Gana + puntos' }).map(([c, n]) => { const l = all.filter(x => x.c === c); return l.length && [n, `${l.filter(x => x.r).length} de ${l.length}`, num(l.reduce((a, x) => a + x.p, 0))] }).filter(Boolean);
+  const T = Object.entries({ valor: 'Valor a 1,89', simple: 'Simples', combinada: 'Combinadas', puntos: 'Gana + puntos' }).map(([c, n]) => { const l = all.filter(x => x.c === c); return l.length && [n, `${l.filter(x => x.r).length} de ${l.length}`, num(l.reduce((a, x) => a + x.p, 0))] }).filter(Boolean);
   const texto = out.join('\n\n') + `\n\n<b>Acumulado</b>\n${tot.join('\n')}`;
   return { texto, img: () => resultsCard(D.length > 1 ? 'Últimas noches' : dia(D[0]), F, T) };
 }
@@ -130,10 +137,10 @@ async function form(m, campos, png, nombre = 'photo') {
   if (!j.ok) throw Error('Telegram: ' + j.description); return j.result;
 }
 const BOTON = { inline_keyboard: [[{ text: 'Ver todos los partidos', url: WEB, style: 'success' }]] };
-const PERFIL = '2';
+const PERFIL = '3';
 async function perfil() {
   const paso = async (n, f) => { try { await f(); console.log('Aspecto:', n, 'bien') } catch (e) { console.log('Aspecto:', n, 'no se pudo ·', e.message) } };
-  await paso('descripción', () => tg('setMyDescription', { description: 'Picks de la NBA cada mañana: simple, combinada y gana + puntos, con la cuota mínima que tiene que pagar tu casa.\n\nAl día siguiente, qué acertó y qué falló.\n\nSolo mayores de 18. Nada de esto garantiza ganar.' }));
+  await paso('descripción', () => tg('setMyDescription', { description: 'Picks de la NBA cada mañana: valor a 1,89 (gana + puntos), simple y combinada, con la cuota mínima que tiene que pagar tu casa.\n\nAl día siguiente, qué acertó y qué falló.\n\nSolo mayores de 18. Nada de esto garantiza ganar.' }));
   await paso('texto corto', () => tg('setMyShortDescription', { short_description: 'Picks NBA con cuota mínima y resultados a la vista. +18' }));
   await paso('botón de menú', () => tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Abrir app', web_app: { url: WEB } } }));
   await paso('foto', async () => {
@@ -175,7 +182,7 @@ async function main() {
   };
   if (process.env.GITHUB_EVENT_NAME === 'push' && S.perfil !== PERFIL) {
     await perfil();
-    for (let i = 0; i < 4; i++) { const x = noche(+NOW + i * 864e5), M = await make(x); if (M.P.length) { await foto(() => card(x, M), '<b>Muestra del nuevo diseño</b>\n\n' + caption(M.P), text(x, M)); console.log('Muestra enviada.'); break } }
+    for (let i = 0; i < 4; i++) { const x = noche(+NOW + i * 864e5), M = await make(x); if (M.P.length) { await foto(() => card(x, M), '<b>Nuevo: picks de valor a cuota 1,89</b>\n\n' + caption(M), text(x, M)); console.log('Muestra enviada.'); break } }
     S.perfil = PERFIL; save();
   }
   const r = await review(S);
@@ -183,7 +190,7 @@ async function main() {
   if (S.noches[d]) { console.log('Los picks de hoy ya estaban enviados.'); return }
   const M = await make(d);
   if (!M.P.length) { console.log(M.total ? 'Hay partidos, pero aún sin cuotas.' : 'Hoy no hay partidos por jugar.'); return }
-  await foto(() => card(d, M), caption(M.P), text(d, M));
+  await foto(() => card(d, M), caption(M), text(d, M));
   S.noches[d] = { enviado: NOW.toISOString(), picks: M.P }; save(); console.log('Picks enviados.');
 }
 if (process.argv[1]?.endsWith('bot.mjs')) main().catch(e => { console.error(e.message); process.exit(1) });
