@@ -19,11 +19,11 @@ function shot(html, w, h, out) {
   execFileSync(process.env.CHROME || 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--no-first-run', `--user-data-dir=${join(d, 'p')}`, `--window-size=${w},${h}`, '--virtual-time-budget=2000', `--screenshot=${o}`, 'file://' + f], { stdio: 'ignore', timeout: 60000 });
   return readFileSync(o);
 }
-const LBL = { valor: 'Pick de valor', simple: 'Pick simple', combinada: 'Combinada', puntos: 'Gana + puntos' };
+const LBL = { valor: 'Valor', simple: 'Más probable', combinada: 'Combinada', puntos: 'Gana + puntos' };
 // filas: [{c, n:[líneas], s:'partido', p:'74 %', q:'1,36'}]
 export function picksCard(fecha, filas) {
   let h = 56 + 64 + 70 + 56;
-  const b = filas.map((x, i) => { const a = i ? 96 + 50 * x.n.length + 38 * x.s.length   : 200 + 62 * Math.max(x.n.length, 1.3); h += a + 28; return `<div class="b${i ? '' : x.n.length > 1 ? ' h d' : ' h'}" style="height:${a}px"><div><div class="t">${LBL[x.c]}</div>${x.n.map(l => `<div class="n">${esc(l)}</div>`).join('')}${x.s.map(l => `<div class="t">${esc(l)}</div>`).join('')}</div><div class="p"><b>${x.p}</b><span>${x.e || 'mínima'} <em>${x.q}</em></span></div></div>` }).join('');
+  const b = filas.map((x, i) => { const a = i ? 96 + 50 * x.n.length + 38 * x.s.length   : 200 + 62 * Math.max(x.n.length, 1.3); h += a + 28; return `<div class="b${i ? '' : x.n.length > 1 ? ' h d' : ' h'}" style="height:${a}px"><div><div class="t">${i + 1}. ${LBL[x.c]}</div>${x.n.map(l => `<div class="n">${esc(l)}</div>`).join('')}${x.s.map(l => `<div class="t">${esc(l)}</div>`).join('')}</div><div class="p"><b>${x.p}</b><span>${x.e || 'mínima'} <em>${x.q}</em></span></div></div>` }).join('');
   return shot(`<header><h1>Previa NBA</h1><span class="m">${esc(fecha)}</span></header>${b}<footer>Si tu casa paga menos, pasa.</footer>`, 1080, h);
 }
 const IC = { 1: '<svg width="60" height="60" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#34d399"/><path d="M7 12.5l3.4 3.4L17 9" fill="none" stroke="#04140d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', 0: '<svg width="60" height="60" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#fb7185"/><path d="M8 8l8 8M16 8l-8 8" stroke="#2a0610" stroke-width="2.4" stroke-linecap="round"/></svg>', null: '<svg width="60" height="60" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#64748b"/><path d="M7 12h10" stroke="#0b1220" stroke-width="2.4" stroke-linecap="round"/></svg>' };

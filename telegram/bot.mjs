@@ -78,19 +78,19 @@ export async function make(d) {
   if (V[0]) P.unshift(V[0]);
   return { total: L.length, R, P, otras: V.slice(1, 5) };
 }
-const NAME = { valor: '💎 Valor', simple: '🎯 Pick simple', combinada: '🔗 Combinada', puntos: '🏀 Gana + puntos' };
+const NAME = { valor: 'Valor', simple: 'Más probable', combinada: 'Combinada', puntos: 'Gana + puntos' };
 export function text(d, { R, P, otras }) {
   const by = Object.fromEntries(R.map(x => [x.id, x]));
-  const b = P.map(x => `<b>${NAME[x.c]}</b>\n${x.legs.map(l => '• ' + esc(l.n)).join('\n')}\n<i>${[...new Set(x.legs.map(l => l.id))].map(i => esc(by[i].m) + ', ' + hora(by[i].t)).join(' · ')}</i>\nSale un ${pc(x.p)} · ${x.pide ? 'juégala solo si pagan' : 'cuota mínima'} <b>${pide(x)}</b>`);
+  const b = P.map((x, i) => `<b>${i + 1}. ${NAME[x.c]}</b>\n${x.legs.map(l => '• ' + esc(l.n)).join('\n')}\n<i>${[...new Set(x.legs.map(l => l.id))].map(i => esc(by[i].m) + ', ' + hora(by[i].t)).join(' · ')}</i>\nSale un ${pc(x.p)} · ${x.pide ? 'juégala solo si pagan' : 'cuota mínima'} <b>${pide(x)}</b>`);
   return `<b>NBA · ${dia(d)}</b>\n\n${b.join('\n\n')}${mas(otras)}\n\nSi tu casa paga menos de la mínima, pasa. Es lo más probable, no una ventaja: mira bajas y cuotas antes del partido.\n<a href="${WEB}">Ver todos los partidos</a>`;
 }
 
 export function card(d, { R, P }) {
   const by = Object.fromEntries(R.map(x => [x.id, x]));
-  return picksCard(dia(d), P.map(x => ({ c: x.c, n: x.legs.map(l => l.n), s: [...new Set(x.legs.map(l => l.id))].map(i => by[i].m + ' · ' + hora(by[i].t)), p: pc(x.p), q: pide(x), e: x.pide ? 'si pagan' : 'mínima' })));
+  return picksCard(dia(d), P.map(x => ({ c: x.c, n: x.legs.map(l => l.n), s: [...new Set(x.legs.map(l => l.id))].map(i => by[i].m + ' · ' + hora(by[i].t)), p: pc(x.p), q: pide(x), e: 'desde' })));
 }
 const mas = o => o?.length ? '\n\n<b>Otras opciones a ' + num(CUOTA, 2) + '</b>\n' + o.map(x => '• ' + esc(x.legs.map(l => l.n).join(' + '))).join('\n') : '';
-const caption = ({ P, otras }) => P.map(x => `<b>${NAME[x.c]}</b>: ${esc(x.legs.map(l => l.n).join(' + '))} · ${x.pide ? 'solo si pagan' : 'mín.'} <b>${pide(x)}</b>`).join('\n') + mas(otras) + '\n\nEs lo más probable, no una ventaja. Mira bajas y cuotas antes del partido.';
+const caption = ({ P, otras }) => P.map((x, i) => `<b>${i + 1}. ${NAME[x.c]}</b>\n${esc(x.legs.map(l => l.n).join(' + '))}\nDesde <b>${pide(x)}</b>`).join('\n\n') + (otras?.length ? '\n\nHay más opciones en la app.' : '') + '\n\nSi tu casa paga menos, pasa. Mira las bajas antes del partido.';
 
 // --- resultados ---
 export function leg(l, g) { // 1 sale, 0 falla, null nulo, undefined pendiente
@@ -114,10 +114,10 @@ export async function review(S) {
   }
   if (!out.length) return null;
   const all = Object.values(S.noches).flatMap(n => n.picks).filter(x => x.r === 0 || x.r === 1);
-  const tot = Object.entries({ valor: 'Valor a 1,89', simple: 'Simples', combinada: 'Combinadas', puntos: 'Gana + puntos' }).map(([c, n]) => {
+  const tot = Object.entries({ valor: 'Valor a 1,89', simple: 'Más probable', combinada: 'Combinadas', puntos: 'Gana + puntos' }).map(([c, n]) => {
     const l = all.filter(x => x.c === c); return l.length ? `${n}: ${l.filter(x => x.r).length} de ${l.length} (esperado ${num(l.reduce((s, x) => s + x.p, 0))})` : null;
   }).filter(Boolean);
-  const T = Object.entries({ valor: 'Valor a 1,89', simple: 'Simples', combinada: 'Combinadas', puntos: 'Gana + puntos' }).map(([c, n]) => { const l = all.filter(x => x.c === c); return l.length && [n, `${l.filter(x => x.r).length} de ${l.length}`, num(l.reduce((a, x) => a + x.p, 0))] }).filter(Boolean);
+  const T = Object.entries({ valor: 'Valor a 1,89', simple: 'Más probable', combinada: 'Combinadas', puntos: 'Gana + puntos' }).map(([c, n]) => { const l = all.filter(x => x.c === c); return l.length && [n, `${l.filter(x => x.r).length} de ${l.length}`, num(l.reduce((a, x) => a + x.p, 0))] }).filter(Boolean);
   const texto = out.join('\n\n') + `\n\n<b>Acumulado</b>\n${tot.join('\n')}`;
   return { texto, img: () => resultsCard(D.length > 1 ? 'Últimas noches' : dia(D[0]), F, T) };
 }
@@ -140,7 +140,7 @@ const BOTON = { inline_keyboard: [[{ text: 'Ver todos los partidos', url: WEB, s
 const PERFIL = '3';
 async function perfil() {
   const paso = async (n, f) => { try { await f(); console.log('Aspecto:', n, 'bien') } catch (e) { console.log('Aspecto:', n, 'no se pudo ·', e.message) } };
-  await paso('descripción', () => tg('setMyDescription', { description: 'Picks de la NBA cada mañana: valor a 1,89 (gana + puntos), simple y combinada, con la cuota mínima que tiene que pagar tu casa.\n\nAl día siguiente, qué acertó y qué falló.\n\nSolo mayores de 18. Nada de esto garantiza ganar.' }));
+  await paso('descripción', () => tg('setMyDescription', { description: 'Picks de la NBA cada mañana: valor a 1,89 (gana + puntos), la más probable y una combinada, con la cuota mínima que tiene que pagar tu casa.\n\nAl día siguiente, qué acertó y qué falló.\n\nSolo mayores de 18. Nada de esto garantiza ganar.' }));
   await paso('texto corto', () => tg('setMyShortDescription', { short_description: 'Picks NBA con cuota mínima y resultados a la vista. +18' }));
   await paso('botón de menú', () => tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Abrir app', web_app: { url: WEB } } }));
   await paso('foto', async () => {
