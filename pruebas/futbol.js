@@ -1,0 +1,23 @@
+// Prueba de los picks con partidos ya jugados y cuotas de bet365. Uso: correr(sha)
+window.correr=async(sha,ligas)=>{
+const L=t=>document.getElementById('o').textContent+=t+' || ',S='https://site.api.espn.com/apis/',B=S+'site/v2/sports/soccer/',C='https://sports.core.api.espn.com/v2/sports/soccer/leagues/',J=async u=>{for(let i=0;;i++)try{const r=await fetch(u);if(!r.ok)throw r.status;return await r.json()}catch(e){if(i>1||e===404)throw e;await new Promise(r=>setTimeout(r,700))}};
+const pool=async(l,n,g)=>{let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<l.length){const x=l[i++];try{await g(x)}catch{}}}))},pc=x=>(100*x).toFixed(1);
+try{const h=await(await fetch('https://raw.githubusercontent.com/Rubesch12-hash/Prev-partidos/'+sha+'/index.html')).text(),n0=h.indexOf('const norm='),a=h.indexOf('const mem={}'),b=h.indexOf('/* ---------- tarjeta (SVG)');
+const A=new Function('J','B','S',h.slice(n0,h.indexOf('\n',n0))+'\n'+h.slice(a,b)+';return{digest,team,picks,hit,avg,fr}')(J,B,S);
+const V=new Map();for(const lg of ligas)try{const g=await J(S+'v2/sports/soccer/'+lg+'/standings'),T=(g.children||[]).flatMap(c=>c.standings.entries).map(e=>e.team.id);
+ for(const y of ['','?season=2025'])await pool(T,8,async id=>{const s=await J(B+lg+'/teams/'+id+'/schedule'+y);for(const e of s.events||[]){const c=e.competitions[0];if(!c.status.type.completed)continue;const f=k=>c.competitors.find(x=>x.homeAway===k),q=x=>typeof x.score==='object'?x.score.value:+x.score;V.set(e.id,{id:e.id,lg,t:+new Date(e.date),h:f('home').team.id,a:f('away').team.id,gh:q(f('home')),ga:q(f('away'))})}});L(lg+' '+V.size)}catch(e){L('mal '+lg+' '+e)}
+const M=[...V.values()].sort((x,y)=>x.t-y.t);await pool(M,14,async m=>{m.d=A.digest(await J(B+m.lg+'/summary?event='+m.id))});L('LEIDOS '+M.filter(m=>m.d).length);
+const H={},R=[];for(const m of M){if(!m.d)continue;const D=new Map(),mk=id=>{const l=(H[id]||[]).slice(-15).reverse();l.forEach(e=>D.set(e.id,e.x));return l},la=mk(m.h),lb=mk(m.a);
+ if(la.length>=8&&lb.length>=8){const t=(id,l,op)=>A.team({id,name:id,slug:m.lg,league:l,last:l,recent:l[0]},{id:op,league:m.lg},D,null,m.t,[]);
+  const X=t(m.h,la,m.a),Y=t(m.a,lb,m.h),es=k=>{const f=(a,b)=>a==null||b==null?null:(a+b)/2,p=f(X.f[k],Y.c[k]),q=f(Y.f[k],X.c[k]);return p==null||q==null?null:p+q},st=Object.values(m.d).map(z=>z.st),su=k=>st.length===2&&st.every(z=>z&&Number.isFinite(z[k]))?st[0][k]+st[1][k]:null;
+  R.push({m,d:{L:X,R:Y,fx:{lg:m.lg},est:{sh:es('sh'),co:es('co'),ye:es('ye')},od:null},r:{gh:m.gh,ga:m.ga,co:su('co'),ye:su('ye')}})}
+ for(const[i,op,hm]of[[m.h,m.a,true],[m.a,m.h,false]])(H[i]||(H[i]=[])).push({id:m.id,t:m.t,lg:m.lg,ln:'',home:hm,op,gf:hm?m.gh:m.ga,ga:hm?m.ga:m.gh,done:true,x:m.d})}
+L('PROBADOS '+R.length);
+await pool(R,12,async x=>{const j=await J(C+x.m.lg+'/events/'+x.m.id+'/competitions/'+x.m.id+'/odds?limit=50'),z=(j.items||[]).find(y=>y.provider.id==='2000'),t=z&&z.bettingOdds&&z.bettingOdds.teamOdds;if(!t)return;const o={},v=n=>A.fr((t['preMatch'+n]||{}).value);for(const[k,n]of[['r 1','FullTimeResultHome'],['r X','FullTimeResultDraw'],['r 2','FullTimeResultAway'],['r 1X','DoubleChanceHomeOrDraw'],['r X2','DoubleChanceDrawOrAway']])if(v(n))o[k]=v(n);const g=+(t.preMatchOverUnderHandicap||{}).value;if(g%1===.5){if(v('GoalLineOver'))o['g + '+g]=v('GoalLineOver');if(v('GoalLineUnder'))o['g - '+g]=v('GoalLineUnder')}x.o=o});
+L('CON365 '+R.filter(x=>x.o&&x.o['r 1']).length);
+const rep=(n,l)=>L(n+' n'+l.length+' dice'+pc(A.avg(l.map(x=>x[0])))+' sale'+pc(A.avg(l.map(x=>+x[1])))),roiS=l=>'n'+l.length+' '+pc(A.avg(l));
+for(const od of[0,1]){const su=[],cf=[],one=[],mix=[],roi=[],G={};for(const x of R){x.d.od=od&&x.o?{b:x.o}:null;const p=A.picks(x.d);if(!p)continue;const ok=k=>A.hit(k,x.r);if(p.su&&ok(p.su.k)!=null){const y=[p.su.p,ok(p.su.k)];su.push(y);(G[p.su.g]||(G[p.su.g]=[])).push(y);if(p.su.q)roi.push(y[1]?p.su.q-1:-1)}
+  for(const[q,l]of[[p.cf,cf],[p.mix,mix]])if(q){const h=q.s.map(c=>ok(c.k));if(!h.includes(null))l.push([q.p,h.every(Boolean)])}if(ok(p.one.k)!=null)one.push([p.one.p,ok(p.one.k)])}
+ L(od?'== CON BET365':'== SIN');rep('FUERTE',su);for(const g in G)rep(' '+g,G[g]);rep('COMBI3',cf);rep('simple',one);rep('mix',mix);L('ROI fuerte '+roiS(roi))}
+const vb=(lo,hi,G)=>{const l=[];for(const x of R){if(!x.o)continue;x.d.od=null;const p=A.picks(x.d);if(!p)continue;for(const c of p.C){const q=x.o[c.k];if(q&&(!G||c.k[0]===G)&&q*c.p>=lo&&q*c.p<hi)l.push(A.hit(c.k,x.r)?q-1:-1)}}return roiS(l)};
+for(const G of['','r','g'])L('VALOR '+(G||'todo')+' 1.08-1.25: '+vb(1.08,1.25,G)+' | 1.25+: '+vb(1.25,99,G)+' | 1-1.08: '+vb(1,1.08,G)+' | menos de 1: '+vb(0,1,G))}catch(e){L('ERR '+e+(e.stack||'').slice(0,300))}L('FINAL')};

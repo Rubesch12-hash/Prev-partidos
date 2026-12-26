@@ -39,7 +39,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <div id="st" role="status"></div><div id="al" hidden></div>
 <nav class="tb" id="tb" aria-label="Secciones" hidden><button type="button" data-t="ju">Jugadores</button><button type="button" data-t="pv">Previa</button><button type="button" data-t="vl">Partido</button></nav>
 <div id="ju"></div><div id="pv"><div id="out"></div><button class="sh" id="sh" hidden>Compartir o guardar imagen</button></div><div id="vl">
-<section id="val" hidden><h2>Buscador de valor</h2><p class="note"><span id="bn"></span> Solo te dirá «juega» si paga al menos un 8 % más de lo justo. Aún no he probado este cálculo contra cuotas reales: úsalo como pista.</p>
+<section id="val" hidden><h2>Buscador de valor</h2><p class="note"><span id="bn"></span> Solo te dirá «juega» si paga al menos un 8 % más de lo justo. Probado con 180 apuestas a cuotas de bet365, perdió un 2 %: úsalo como pista, no como ventaja.</p>
 <label class="ck"><input type="checkbox" id="pru"> Modo prudente: solo las que salen un 70 % o más</label><div id="res" role="status"></div><div id="mk"></div></section></div>
 <p class="note" id="nt" hidden>Datos: ESPN (fuente pública no oficial). Son medias de partidos pasados, no una garantía de resultado. Los picks son una estimación: solo compensan si tu casa paga más que la cuota mínima. Las bajas se deducen de las convocatorias: confírmalas con la alineación. En jugadores, comprueba que la apuesta lleva el icono Sustituto+.</p>
 <section id="reg"><h2>Mi registro</h2><div id="rs"></div><div id="rl"></div><div class="two" id="rb"><button class="sh" id="chk">Comprobar resultados</button><button class="sh" id="exp">Guardar copia</button></div><label class="lnk">Recuperar una copia<input type="file" id="imp" accept=".json,application/json" hidden></label></section>
@@ -181,7 +181,14 @@ function picks(d){const{L,R}=d;if(Math.min(L.last.length,R.last.length)<5)return
  const P=s=>{const g=s.filter(c=>c.f);return(g.length?gp((a,b)=>g.every(c=>c.f(a,b))):1)*s.filter(c=>!c.f).reduce((x,c)=>x*c.p,1)};
  const ok=C.filter(c=>c.p>=.55&&c.p<=.85),mix=[];
  for(let i=0;i<ok.length;i++)for(let j=i+1;j<ok.length;j++){const a=ok[i],b=ok[j];if(a.g===b.g)continue;const p=P([a,b]);if(p<=.55&&p<Math.min(a.p,b.p)*.93)mix.push({s:[a,b],p})}
- mix.sort((a,b)=>b.p-a.p);return{one,mix:mix[0]||null,C}}
+ mix.sort((a,b)=>b.p-a.p);
+ // Probado en 2.105 partidos de 5 ligas: el pick fuerte decía 47,0 % y salió 47,7 %; la combi de tres decía 33,1 % y salió 36,0 %. Con córners o amarillas el pick fuerte fallaba más
+ // fuertes: el más probable a cuota 2 o más, y la combinada de tres más probable a cuota 3 o más. Fuera si bet365 lo ve bastante menos probable
+ const b3=c=>d.od&&d.od.b[c.k]||null,F=C.filter(c=>(c.g==='g'||c.g==='r')&&c.p>=.33&&c.p<=.5&&!(b3(c)&&c.p>1/b3(c)+.07)).sort((a,b)=>b.p-a.p),su=F[0]?{...F[0],q:b3(F[0])}:null;
+ const ks=C.filter(c=>c.p>=.52&&c.p<=.85&&!(b3(c)&&c.p>1/b3(c)+.07)),gr=[...new Set(ks.map(c=>c.g))],T3=[];
+ const mete=l=>{const p=P(l);if(p<=.333&&p>=.15&&p<Math.min(...l.map(c=>c.p))*.8)T3.push({s:l,p})};
+ for(let a=0;a<gr.length;a++)for(let b=a+1;b<gr.length;b++)for(let c=b+1;c<gr.length;c++)for(const x of ks)if(x.g===gr[a])for(const y of ks)if(y.g===gr[b])for(const z of ks)if(z.g===gr[c])mete([x,y,z]);
+ T3.sort((a,b)=>b.p-a.p);return{one,mix:mix[0]||null,C,su,cf:T3[0]||null}}
 /* ---------- tarjeta (SVG) ---------- */
 const G='#34d399',U='#7cb0ff',M='#a9b5c7',O='#fbbf24',K='#fda4af';const cx=document.createElement('canvas').getContext('2d'),FF="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const es=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -203,14 +210,14 @@ function card(d){const{L,R}=d;let o='',y=24;const T=(x,yy,s,z,c='#fff',w=400,a='
  const sec=(t,h,c)=>{B_(24,y,672,h,'#132039',c+'66');T(44,y+36,t,20,c,700)};
  const e=d.est;sec('RITMO ESPERADO Y CARA A CARA',134,G);T(44,y+74,[`~${n1(e.sh)} remates`,`~${n1(e.co)} córners`,`~${n1(e.ye)} amarillas`].join('  ·  '),23,'#fff',700,'start',632);
  const h=d.h,hw=h.filter(m=>m.gf>m.ga).length,hd=h.filter(m=>m.gf===m.ga).length;T(44,y+110,h.length?`Últimos ${h.length}: ${hw}V ${L.abbr} · ${hd}E · ${h.length-hw-hd}V ${R.abbr} · ${n1(avg(h.map(m=>m.gf+m.ga)))} goles/p · Último ${h[0].gf}-${h[0].ga}`:'Sin enfrentamientos recientes',20,'#dfe6f0',500,'start',632);y+=148;
- const pk=d.pk,pr=p=>`${Math.round(p*100)}% · Cuota mínima ${n2(Math.ceil(100/p-1e-9)/100)}`;sec('PICKS SEGÚN EL MODELO',!pk?84:pk.mix?282:148,'#5eead4');if(!pk)T(44,y+68,'Faltan partidos para calcularlo',20,M);
- else{B_(40,y+54,640,80,'#1b2943','none',10);T(56,y+82,'PICK SIMPLE',17,M,700);T(664,y+82,pr(pk.one.p),18,'#5eead4',700,'end');T(56,y+116,pk.one.n,23,'#fff',700,'start',608);
-  if(pk.mix){B_(40,y+144,640,124,'#1b2943','none',10);T(56,y+172,'COMBINADA',17,M,700);T(664,y+172,pr(pk.mix.p),18,'#5eead4',700,'end');pk.mix.s.forEach((c,i)=>{T(56,y+206+i*36,c.n,22,'#fff',600,'start',520);T(664,y+206+i*36,Math.round(c.p*100)+'%',19,M,600,'end')})}}y+=(!pk?84:pk.mix?282:148)+14;
  for(const[x,z,c]of[[L,R,G],[R,L,U]]){const n=x.duel.length;sec(`ATAQUE ${x.name.toUpperCase()} VS DEFENSA RIVAL`,n?52+n*76:84,c);if(!n)T(44,y+68,'Sin datos suficientes de alineaciones',20,M);x.duel.forEach(([a,b],i)=>{const Y=y+54+i*76;B_(40,Y,640,66,'#1b2943','none',10);T(56,Y+28,a.name,21,'#fff',600,'start',290);T(664,Y+28,b.name,21,'#fff',600,'end',290);T(56,Y+53,`${n2(a.fr9)} f. recib. · ${n2(a.s9)} rem./90`,18,c,500,'start',300);T(664,Y+53,`${n2(b.fc9)} faltas · ${n2(b.ye9)} am./90`,18,O,500,'end',300)});y+=(n?52+n*76:84)+14}
  sec('MÁS REMATADORES (POR 90 MIN)',160,'#c4b5fd');[[L,44,G],[R,376,U]].forEach(([t,x,c])=>t.ok.filter(p=>p.mi>=t.R*27).sort((a,b)=>b.s9-a.s9).slice(0,3).forEach((p,i)=>{T(x,y+72+i*32,p.name,19,'#fff',500,'start',185);T(x+300,y+72+i*32,`${n1(p.s9)} · ${n1(p.so9)} TAP`,18,c,600,'end',115)}));y+=174;
  const bj=[...L.out.map(p=>[L,p,G]),...R.out.map(p=>[R,p,U])];sec(d.lu&&d.lu.ok?'BAJAS E IMPACTO (CON → SIN)':'BAJAS PROBABLES E IMPACTO (CON → SIN)',bj.length?52+bj.length*98:84,K);if(!bj.length)T(44,y+68,'Ningún habitual fuera de la última convocatoria',20,M);
  bj.forEach(([t,p,c],i)=>{const Y=y+54+i*98,g=p.i,ar=v=>`${n1(v[0])}→${n1(v[1])}`;B_(40,Y,640,88,'#1b2943','none',10);T(56,Y+28,`${t.abbr}  ${p.name}`,21,'#fff',600,'start',400);T(664,Y+28,`${g.w} con / ${g.z} sin`,18,M,500,'end');T(56,Y+52,p.why,18,K);T(56,Y+76,g.w&&g.z?`Remates ${ar(g.sh)} · TAP ${ar(g.so)} · Goles ${ar(g.g)}`:'Sin partidos para comparar',18,c,600)});y+=(bj.length?52+bj.length*98:84)+14;
  const lin=t=>t.ap.length?t.ap.map(p=>`${p.name} (${p.n})`):['Ninguno'],la=lin(L).slice(0,5),lb=lin(R).slice(0,5),nh=Math.max(la.length,lb.length);sec('A UNA AMARILLA DE SANCIÓN (LIGA)',84+nh*28,O);T(44,y+68,L.name,20,G,600,'start',305);T(376,y+68,R.name,20,U,600,'start',300);la.forEach((s,i)=>T(44,y+98+i*28,s,19,'#fff',400,'start',305));lb.forEach((s,i)=>T(376,y+98+i*28,s,19,'#fff',400,'start',300));y+=98+nh*28;
+ const pk=d.pk,pr=p=>`${Math.round(p*100)}% · Juega desde ${n2(Math.ceil(100/p-1e-9)/100)}`,hp=pk&&pk.su?(pk.su.q?156:128):0,hc=pk&&pk.cf?68+pk.cf.s.length*36:0;
+ if(hp){B_(24,y,672,hp,'#0d3b30',G,14);T(44,y+36,'PICK FUERTE',20,G,800);T(676,y+36,pr(pk.su.p),20,'#fff',700,'end');T(44,y+88,pk.su.n,32,'#fff',800,'start',632);if(pk.su.q)T(44,y+126,`bet365 paga ${n2(pk.su.q)}`,21,pk.su.q*pk.su.p>=1?G:M,600);y+=hp+14}
+ if(hc){B_(24,y,672,hc,'#0d3b30',G,14);T(44,y+36,'COMBI FUERTE',20,G,800);T(676,y+36,pr(pk.cf.p),20,'#fff',700,'end');pk.cf.s.forEach((c,i)=>{T(44,y+80+i*36,c.n,25,'#fff',700,'start',540);T(676,y+80+i*36,Math.round(c.p*100)+'%',20,M,600,'end')});y+=hc+14}
  T(360,y+16,'Fuente: ESPN · Medias de partidos pasados, no son garantía',17,M,400,'middle');y+=36;
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 ${y}" width="720" height="${y}" font-family="${FF}" role="img" aria-label="Previa ${es(L.name)} contra ${es(R.name)}"><rect width="720" height="${y}" fill="#0f1829"/>${o}</svg>`}
 const logo=async u=>{try{const r=await fetch(u);if(!r.ok)return null;const b=await r.blob();return await new Promise((k,x)=>{const f=new FileReader;f.onload=()=>k(f.result);f.onerror=x;f.readAsDataURL(b)})}catch{return null}};
@@ -265,7 +272,8 @@ function panel(d){const pk=d.pk;$('mk').replaceChildren();cur=null;if(!pk)return
   i.oninput=()=>{x.q=num(i.value);draw()}};
  const G=(t,open,l)=>{if(!l.length)return;const b=el('details');b.open=open;b.append(el('summary','',t));l.forEach(o=>add(b,o));$('mk').append(b)};
  const one=c=>({n:c.n,p:c.p,k:[c.k],g:c.g});
- G('Picks del modelo',true,[one(pk.one),...(pk.mix?[{n:pk.mix.s.map(s=>s.n).join(' + '),p:pk.mix.p,k:pk.mix.s.map(s=>s.k),g:'mix'}]:[])]);
+ G('Picks más probables',true,[one(pk.one),...(pk.mix?[{n:pk.mix.s.map(s=>s.n).join(' + '),p:pk.mix.p,k:pk.mix.s.map(s=>s.k),g:'mix'}]:[])]);
+ G('Picks fuertes',true,[...(pk.su?[one(pk.su)]:[]),...(pk.cf?[{n:pk.cf.s.map(s=>s.n).join(' + '),p:pk.cf.p,k:pk.cf.s.map(s=>s.k),g:'mix'}]:[])]);
  G('Ganador y doble oportunidad',false,pk.C.filter(c=>c.g==='r').map(one));G('Goles y ambos marcan',false,pk.C.filter(c=>c.g==='g').map(one));
  G('Córners (menos fiable)',false,pk.C.filter(c=>c.g==='co').map(one));G('Amarillas (menos fiable)',false,pk.C.filter(c=>c.g==='ye').map(one));
  const save=(x,b)=>{if(reg.some(r=>r.m===base.m&&r.t===base.t&&r.k.join()===x.k.join())){b.textContent='Ya está guardado';return}reg.unshift({...base,n:x.n,k:x.k,p:x.p,q:x.q,v:verd(x.p,x.q),r:null,id:Date.now()});b.textContent=store.set('pv-reg',reg)?'Guardado':'No se ha podido guardar';b.disabled=true;list()};
