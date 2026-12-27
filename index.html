@@ -78,6 +78,7 @@ async function partidos(callado){const me=++vez,D=new Date(dia+'T12:00'),dd=Math
    x.nodo=el('button','pa');x.nodo.type='button';x.nodo.onclick=()=>abre(x);fila(x);lista.push(x);N.push(x.nodo)}}
  $('li').replaceChildren(...N);$('e1').textContent=N.length?'':mal===LG.length?'No he podido cargar los partidos. Comprueba la conexión y cambia de día para reintentar.':'No hay partidos este día en las ligas que sigo.';
  await pool(lista.filter(x=>x.st==='pre'),6,async x=>{if(me!==vez)return;await cuotas(x);if(me===vez)fila(x)})}
+function cuo365(z){const t=z&&z.bettingOdds&&z.bettingOdds.teamOdds,o={};if(!t)return o;const v=n=>fr((t['preMatch'+n]||{}).value),p=(k,n)=>{const q=v(n);if(q)o[k]=q};p('1','FullTimeResultHome');p('X','FullTimeResultDraw');p('2','FullTimeResultAway');p('1X','DoubleChanceHomeOrDraw');p('X2','DoubleChanceDrawOrAway');p('12','DoubleChanceHomeOrAway');const g=+(t.preMatchOverUnderHandicap||{}).value;if(g%1===.5){p('+'+g,'GoalLineOver');p('-'+g,'GoalLineUnder')}return o}
 async function cuotas(x){try{const I=(await J(`${CO}${x.lg}/events/${x.id}/competitions/${x.id}/odds?limit=50`,0)).items||[];x.b=cuo365(I.find(y=>y.provider.id==='2000'));x.M=demk(I.find(y=>y.provider.id==='100'))||x.M}catch{}}
 function fila(x){const q=el('div');for(const t of[x.H,x.A]){const w=el('span','e');w.append(img(t.logo),el('i','',t.c));q.append(w)}q.style.minWidth=0;x.nodo.replaceChildren(el('span','h'+(x.st==='in'?' vivo':''),x.txt),q);
  if(x.st==='pre'){const b=['1','X','2'].map(k=>x.b[k]),ok=b.every(Boolean);(ok?b:x.v).forEach(v=>x.nodo.append(el('span','q'+(ok?'':' dk'),v?n2(v):'–')))}else x.nodo.append(el('span','r',`${x.H.g??''} - ${x.A.g??''}`));
@@ -119,12 +120,12 @@ function modelo(x,h,a){if(x.M)return x.M;const s=v=>.8*v+.2*1.35,l=Math.max(.2,s
 // Necesidad: qué se juega cada equipo en la liga, según la clasificación de hoy
 const zona=n=>{n=(n||'').toLowerCase();return!n?'':/relegation.*(play|round)/.test(n)?'la promoción de descenso':/relegat/.test(n)?'descenso':/champions/.test(n)?/qualif|play/.test(n)?'la previa de Champions':'Champions':/europa/.test(n)?'Europa League':/conference/.test(n)?'Conference':/promotion.*play|play.*promotion|playoff|play-off/.test(n)?'el play-off':/promot/.test(n)?'el ascenso':''};
 async function necesidad(x){try{const q=await J(S+'v2/sports/soccer/'+x.lg+'/standings',1);for(const c of q.children||[]){const v=(e,n)=>((e.stats||[]).find(s=>s.name===n)||{}).value,E=((c.standings||{}).entries||[]).map(e=>({id:e.team.id,p:v(e,'points'),j:v(e,'gamesPlayed'),r:v(e,'rank'),z:zona((e.note||{}).description)})).sort((a,b)=>a.r-b.r);if(![x.H.id,x.A.id].every(i=>E.some(e=>e.id===i)))continue;
-  const D=/descenso$/,pt=n=>`${n} ${n===1?'punto':'puntos'}`,di=id=>{const i=E.findIndex(e=>e.id===id),e=E[i],mal=E.filter(z=>D.test(z.z)&&z.z==='descenso'),lid=E[0].p-e.p,T=[];let n=0;if(!(e.j>0))return null;
-   if(e.z==='descenso'){const sal=E.filter(z=>!D.test(z.z)).at(-1);T.push(`en descenso, a ${pt(sal.p-e.p)} de salvarse`);n=3}else{const g=mal.length?e.p-mal[0].p:99;
-    if(i===0){T.push(`líder, con ${pt(e.p-E[1].p)} sobre el segundo`);n=2}else if(lid<=6){T.push(`a ${pt(lid)} del líder`);n=lid<=3?3:2}
-    const ar=E.slice(0,i).filter(z=>z.z&&!D.test(z.z)&&z.z!==e.z).at(-1);if(i>0&&ar&&ar.p-e.p<=4&&lid>3){T.push(`a ${pt(ar.p-e.p)} de ${ar.z}`);n=Math.max(n,2)}
-    if(g<=5){T.push(`a ${pt(g)} del descenso`);n=Math.max(n,g<=3?3:2)}
-    if(!T.length&&e.z){const ab=E.slice(i+1).find(z=>z.z!==e.z);if(ab){T.push(`en puestos de ${e.z}, con ${pt(e.p-ab.p)} de margen`);n=e.p-ab.p<=3?2:1}}if(!T.length)T.push('sin urgencias en la tabla')}
+  const D=/descenso$/,pt=n=>`${n} ${n===1?'punto':'puntos'}`,de=z=>/^el /.test(z)?'del '+z.slice(3):'de '+z,lej=(n,z)=>n?`a ${pt(n)} ${de(z)}`:`empatado a puntos con ${z==='el descenso'?'el descenso':'los puestos '+de(z)}`,di=id=>{const i=E.findIndex(e=>e.id===id),e=E[i],mal=E.filter(z=>D.test(z.z)&&z.z==='descenso'),lid=E[0].p-e.p,T=[];let n=0;if(!(e.j>0))return null;
+   if(e.z==='descenso'){const sal=E.filter(z=>!D.test(z.z)).at(-1);T.push(sal.p>e.p?`en descenso, a ${pt(sal.p-e.p)} de salvarse`:'en descenso, empatado a puntos con el que se salva');n=3}else{const g=mal.length?e.p-mal[0].p:99;
+    if(i===0){T.push(e.p>E[1].p?`líder, con ${pt(e.p-E[1].p)} sobre el segundo`:'líder, empatado a puntos con el segundo');n=2}else if(lid<=6){T.push(lej(lid,'el líder').replace('los puestos del','el'));n=lid<=3?3:2}
+    const ar=E.slice(0,i).filter(z=>z.z&&!D.test(z.z)&&z.z!==e.z).at(-1);if(i>0&&ar&&ar.p-e.p<=4&&lid>3){T.push(lej(ar.p-e.p,ar.z));n=Math.max(n,2)}
+    if(g<=5){T.push(lej(g,'el descenso'));n=Math.max(n,g<=3?3:2)}
+    if(!T.length&&e.z){const ab=E.slice(i+1).find(z=>z.z!==e.z);if(ab){T.push(e.p>ab.p?`en puestos ${de(e.z)}, con ${pt(e.p-ab.p)} de margen`:`en puestos ${de(e.z)}, sin ningún margen`);n=e.p-ab.p<=3?2:1}}if(!T.length)T.push('sin urgencias en la tabla')}
    return{r:e.r,n:e.j<8?Math.min(n,1):n,t:`${e.r}.º, ${T.join(' y ')}`}};const h=di(x.H.id),a=di(x.A.id);return h&&a?{h,a}:null}}catch{}return null}
 // Cuatro apuestas del mismo partido que juntas salen 1 de cada 4 veces. Resultado y goles se calculan juntos, marcador a marcador; córners y amarillas, aparte.
 // El porcentaje no cambia por la necesidad: la cuota ya la cuenta. Solo sirve para elegir entre combinadas igual de probables.
