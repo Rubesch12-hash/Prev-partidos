@@ -20,6 +20,7 @@ for(const g of G.filter(g=>g.s)){const x=X[g.id];if(!x)continue;const mira=(pl,T
   R.push({d:g.d,ty:r[1],y0:y,mu,sd,mm,l3,st,falta:falta[T],o:r,med:h.filter(q=>v(q)>r[2]).length/h.length})}
  for(const[pl,T]of[[x.h,g.h],[x.a,g.a]]){(TH[T]||(TH[T]=[])).push(pl);for(const p of pl)(PH[p[0]]||(PH[p[0]]=[])).push(p)}}
 L('LINEAS '+R.length+' nulas '+nul);
+{const l=R.filter(r=>r.ty===0&&r.o[5]),a=avg(l.map(r=>Math.abs(r.y0-r.o[2]))),b=avg(l.map(r=>Math.abs(r.y0-r.o[5])));L('error medio pts: apertura '+f(a,2)+' ultima '+f(b,2)+' cambio medio '+f(avg(l.map(r=>Math.abs(r.o[5]-r.o[2]))),2));if(b>a*.93)for(const r of R)r.o[8]=1}
 // orden de los dos lados: si el primero es "más", su probabilidad debe subir con lo que sale
 {const l=R.filter(r=>r.o[3]&&r.o[4]).map(r=>({x:[1,lg((1/r.o[3])/(1/r.o[3]+1/r.o[4]))],y:r.y0>r.o[2]?1:0}));L('ORDEN pendiente '+fit(l,2).map(v=>f(v,2))+' sale mas '+f(100*avg(l.map(r=>r.y))))}
 const C=20261201,cu=(r,w)=>w?(r.o[8]?[r.o[5],r.o[6],r.o[7]]:null):[r.o[2],r.o[3],r.o[4]];
