@@ -120,7 +120,7 @@ function juego(D){const E=[],P=[],N=Array(31).fill(0);for(const{w,R}of D)for(con
 // En 1.321 partidos salió el 70,6 % (decía 70,8 %). A la línea exacta de la casa acertó 653: el 49 %.
 function masmenos(M,y){const s=y.h+y.a>M.ou?'+':'-',a=ST*inv(.7),l=s==='+'?Math.floor(M.mt-a-.5+1e-9)+.5:Math.ceil(M.mt+a-.5-1e-9)+.5;return{s,l,p:pt(M,s,l)}}
 const mm=(s,l)=>`${s==='+'?'Más':'Menos'} de ${n1(l)}`;
-async function puntos(){const me=puOk=seq,K=$('pu'),pre=night.filter(g=>g.t>Date.now()),fin=!pre.length&&ended.length>0,L=fin?ended:pre,b=h('p',{class:'n'},'Buscando partidos…');K.replaceChildren(...(ndate&&(night.length||ended.length)?[b]:[]));if(!L.length){if(night.length)b.textContent='Los partidos de esta noche ya han empezado.';return}
+async function puntos(){const me=puOk=seq,K=$('pu'),pre=night.filter(g=>g.t>Date.now()),fin=!pre.length&&ended.length>0,L=fin?ended:pre,b=h('p',{class:'n'},'Buscando partidos…');K.replaceChildren(...(ndate&&(night.length||ended.length)?[b]:[]));if(!L.length){puOk=-1;if(night.length)b.textContent='Los partidos de esta noche ya han empezado.';return}
  const err=t=>K.replaceChildren(h('p',{class:'n'},t+' ',h('button',{class:'lk',type:'button',onclick:puntos},'Volver a probar')));let F;const R=[];
  try{const D=await recientes(ndate,(n,t)=>{if(me===seq)b.replaceChildren(`Leyendo cómo juega cada equipo… ${n} de ${t} días`,h('progress',{max:t,value:n}))});if(me!==seq)return;F=juego(D)}catch{if(me===seq)err('No he podido leer los partidos anteriores.');return}
  if(!F){K.replaceChildren(h('p',{class:'n'},'La temporada acaba de empezar: aún no hay partidos suficientes para saber cómo juega cada equipo.'));return}
