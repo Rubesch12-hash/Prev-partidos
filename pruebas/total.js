@@ -1,0 +1,18 @@
+// prueba hacia delante: proyección de puntos por ritmo y acierto de cada equipo contra la línea de la casa
+(()=>{const o=document.getElementById('o'),G=JSON.parse(localStorage.tot1),out=[],L=t=>out.push(t);
+const T=d=>Date.UTC(d/1e4|0,(d/100|0)%100-1,d%100)/864e5,f=(x,k=2)=>x==null?'-':x.toFixed(k);
+for(const g of G){g.t=T(g.d);const m=48/(48+5*g.ot);const P=(x,y)=>x&&y&&x[0]&&y[1]!=null?x[0]+.44*x[1]-y[0]+y[1]:null;const a=P(g.fh,g.xh),b=P(g.fa,g.xa);g.pos=a&&b?(a+b)/2*m:null;g.y=[g.ph*m,g.pa*m];g.tot=g.ph+g.pa}
+const c=G.filter(g=>g.pos);L('juegos '+G.length+' con ritmo '+c.length+' con linea '+G.filter(g=>g.ou).length+' ritmo medio '+f(c.reduce((s,g)=>s+g.pos,0)/c.length));
+// valor = media + propio + rival + casa; regresión con encogimiento
+function fit(rows,K){let W=0,S=0;for(const r of rows){W+=r.w;S+=r.w*r.y}let mu=S/W,hm=0;const A=Array(31).fill(0),D=Array(31).fill(0);for(let it=0;it<12;it++){const n=Array(31).fill(K),s=Array(31).fill(0);for(const r of rows){n[r.i]+=r.w;s[r.i]+=r.w*(r.y-mu-D[r.j]-hm*r.h)}for(let i=1;i<31;i++)A[i]=s[i]/n[i];const n2=Array(31).fill(K),s2=Array(31).fill(0);for(const r of rows){n2[r.j]+=r.w;s2[r.j]+=r.w*(r.y-mu-A[r.i]-hm*r.h)}for(let i=1;i<31;i++)D[i]=s2[i]/n2[i];let e=0,q=0;for(const r of rows){const z=r.y-mu-A[r.i]-D[r.j];e+=r.w*z*r.h;q+=r.w}hm=e/q;e=0;for(const r of rows)e+=r.w*(r.y-A[r.i]-D[r.j]-hm*r.h);mu=e/q}return(i,j,h)=>mu+A[i]+D[j]+hm*h}
+function run(HL,K,mode){const R=[];for(const s of[0,1]){const g=G.filter(x=>x.s===s),days=[...new Set(g.map(x=>x.d))],cnt={};for(const d of days){const t=T(d),pre=g.filter(x=>x.t<t),hoy=g.filter(x=>x.d===d&&x.ou);if(pre.length>=110){const w=x=>Math.pow(.5,(t-x.t)/HL);let F;
+ if(mode==='pts'){const m=fit(pre.flatMap(x=>[{i:x.h,j:x.a,h:.5,y:x.y[0],w:w(x)},{i:x.a,j:x.h,h:-.5,y:x.y[1],w:w(x)}]),K);F=x=>m(x.h,x.a,.5)+m(x.a,x.h,-.5)}
+ else{const p=pre.filter(x=>x.pos),e=fit(p.flatMap(x=>[{i:x.h,j:x.a,h:.5,y:100*x.y[0]/x.pos,w:w(x)},{i:x.a,j:x.h,h:-.5,y:100*x.y[1]/x.pos,w:w(x)}]),K),r=fit(p.flatMap(x=>[{i:x.h,j:x.a,h:0,y:x.pos,w:w(x)},{i:x.a,j:x.h,h:0,y:x.pos,w:w(x)}]),K/2);F=x=>r(x.h,x.a,0)*(e(x.h,x.a,.5)+e(x.a,x.h,-.5))/100}
+ for(const x of hoy)if(cnt[x.h]>=8&&cnt[x.a]>=8)R.push({x,s,m:F(x)+1.0,id:x.id})}for(const x of g)if(x.d===d){cnt[x.h]=(cnt[x.h]||0)+1;cnt[x.a]=(cnt[x.a]||0)+1}}}return R}
+function rep(n,R){for(const s of[0,1]){const r=R.filter(q=>q.s===s),N=r.length,e=r.map(q=>q.m-q.x.ou),y=r.map(q=>q.x.tot-q.x.ou),me=e.reduce((a,b)=>a+b,0)/N,my=y.reduce((a,b)=>a+b,0)/N;let xy=0,xx=0,a1=0,a2=0;e.forEach((v,i)=>{xy+=(v-me)*(y[i]-my);xx+=(v-me)**2;a1+=Math.abs(y[i]);a2+=Math.abs(y[i]-v)});const sd=Math.sqrt(y.reduce((a,b)=>a+(b-my)**2,0)/N),se=sd/Math.sqrt(xx);
+ const B=[[0,2],[2,4],[4,7],[7,99]].map(([a,b])=>{let w=0,k=0,u=0;e.forEach((v,i)=>{const z=Math.abs(v);if(z>=a&&z<b&&y[i]!==0){k++;const ok=(v>0)===(y[i]>0);if(ok)w++;const od=v>0?r[i].x.oo:r[i].x.uo;u+=ok?(od||1.909)-1:-1}});return a+'-'+b+': '+w+'/'+k+' '+f(100*w/k,1)+'% roi '+f(100*u/k,1)});
+ L(n+' T'+s+' n'+N+' MAE casa '+f(a1/N)+' mod '+f(a2/N)+' sesgo '+f(me)+' real '+f(my)+' b '+f(xy/xx,3)+'±'+f(se,3)+' sd '+f(sd,1)+' | '+B.join(' | '))}}
+const res={};for(const[m,h,k]of[['pts',20,3],['pts',45,3],['pts',90,3],['ritmo',20,3],['ritmo',45,3],['ritmo',90,3],['ritmo',45,6],['ritmo',90,6]]){const R=run(h,k,m);rep(m+h+'/'+k,R)}
+// media simple de los últimos 10 totales de los dos
+const S=[];for(const s of[0,1]){const H={};for(const x of G.filter(q=>q.s===s)){const a=(H[x.h]||(H[x.h]=[])),b=(H[x.a]||(H[x.a]=[]));if(x.ou&&a.length>=10&&b.length>=10){const v=l=>l.slice(-10).reduce((p,q)=>p+q,0)/10;S.push({x,s,m:(v(a)+v(b))/2})}a.push(x.tot);b.push(x.tot)}}rep('media10',S);
+o.textContent='FIN2! '+out.join('\n')})()
