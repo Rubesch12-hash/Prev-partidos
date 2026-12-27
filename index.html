@@ -36,7 +36,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .pa.ok{border:2px solid #34d399}.pa .pk{grid-column:2/-1;color:#34d399;font-size:14px;font-weight:700;padding-top:4px}
 .res{border-radius:14px;padding:14px 16px;background:#132039;border:1px solid #2b3a55;margin:12px 0}.res.si{border:2px solid #34d399;background:#0d3b30}.res b{display:block;font-size:19px}.res p{margin:6px 0 0;font-size:15px}.res small{color:#a9b5c7;font-size:13px;display:block}
 #rg{border:1px solid #2b3a55;border-radius:14px;padding:4px 14px;margin-top:14px}#rg select{margin-bottom:12px}#rg .note{margin:2px 0 12px}#pi h2{margin-top:22px}
-#bus{margin-top:14px}#hv{grid-template-columns:1fr 1fr}#vs select,#vs input{margin-bottom:12px}#vs h2{margin-top:20px}.pt{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid #22304a;padding:10px 0}.pt small{display:block;color:#a9b5c7;font-size:13px}.go2{height:46px;border:1px solid #34435c;border-radius:10px;background:#1d2a40;color:#fff;font-weight:600;width:100%}.go2:disabled{opacity:.5}#bus form{margin:8px 0 4px}#vo{margin-bottom:4px}
+#vf{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}#vf .mini{flex:1 0 auto;min-height:44px}#vf .mini:disabled{opacity:.45}#vn{margin:0 0 12px}#bus{margin-top:14px}#hv{grid-template-columns:1fr 1fr}#vs select,#vs input{margin-bottom:12px}#vs h2{margin-top:20px}.pt{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid #22304a;padding:10px 0}.pt small{display:block;color:#a9b5c7;font-size:13px}.go2{height:46px;border:1px solid #34435c;border-radius:10px;background:#1d2a40;color:#fff;font-weight:600;width:100%}.go2:disabled{opacity:.5}#bus form{margin:8px 0 4px}#vo{margin-bottom:4px}
 </style></head><body><main>
 <header><h1>Previa de partido</h1><a href="basket.html">Ir a NBA</a></header>
 <div id="home"><div class="nb"><button class="mini" type="button" id="ant" aria-label="Día anterior">‹</button><label class="dl"><b id="dt"></b><input type="date" id="dia" aria-label="Elegir día"></label><button class="mini" type="button" id="sig" aria-label="Día siguiente">›</button></div>
@@ -58,13 +58,13 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 <form id="fm" autocomplete="off">
 <div class="f"><label for="a">Equipo local</label><input id="a" placeholder="Ej. Athletic" required><div class="sug" id="sa" hidden></div></div>
 <div class="f"><label for="b">Equipo visitante</label><input id="b" placeholder="Ej. Betis" required><div class="sug" id="sb" hidden></div></div>
-<div class="two"><div class="f"><label for="n">Partidos a mirar</label><select id="n"><option value="5">Últimos 5</option><option value="10">Últimos 10</option><option value="15" selected>Últimos 15</option></select></div>
+<div>
 <div class="f"><label for="d">Datos hasta (opcional)</label><input id="d" type="date"></div></div>
 <button class="go" id="go">Analizar</button></form></details></div></div>
 <button class="mini" type="button" id="vo" hidden>‹ Volver a los partidos</button>
 <div id="st" role="status"></div><div id="al" hidden></div>
 <nav class="tb" id="tb" aria-label="Secciones" hidden><button type="button" data-t="pi">Picks</button><button type="button" data-t="ju">Jugadores</button><button type="button" data-t="pv">Previa</button><button type="button" data-t="vl">Partido</button></nav>
-<div id="pi"></div><div id="ju"></div><div id="pv"><div id="out"></div><button class="sh" id="sh" hidden>Compartir o guardar imagen</button></div><div id="vl">
+<div id="pi"></div><div id="ju"></div><div id="pv"><div id="vf" role="group" aria-label="Partidos que cuentan"></div><p class="note" id="vn" role="status"></p><div id="out"></div><button class="sh" id="sh" hidden>Compartir o guardar imagen</button></div><div id="vl">
 <section id="val" hidden><h2>Todas las apuestas del partido</h2><p class="note"><span id="bn"></span> Solo dice «juega» si cumple tus reglas.</p>
 <div id="res" role="status"></div><div id="mk"></div></section></div>
 <p class="note" id="nt" hidden>Datos: ESPN (fuente pública no oficial). Son medias de partidos pasados, no una garantía de resultado. Los picks son una estimación y ninguna regla garantiza ganar. Las bajas se deducen de las convocatorias: confírmalas con la alineación. En jugadores, comprueba que la apuesta lleva el icono Sustituto+.</p>
@@ -123,14 +123,24 @@ async function analyse(A,Bt,N,cut,prog){
  const squads=await Promise.all([A,Bt].map(async t=>{try{const r=await J(B+`${t.league}/teams/${t.id}/roster`);return new Set((r.athletes||[]).map(p=>p.id))}catch{return null}}));
  const[lu,od]=fx?await Promise.all([lineup(fx),fx.t>Date.now()||cut?cuotas(fx):null]):[null,null];
  const when=fx?fx.t:cut?end:Date.now();
+ const base=[[X,A,squads[0]],[Y,Bt,squads[1]]];
  [X,Y]=[[X,A,squads[0]],[Y,Bt,squads[1]]].map(([t,o,sq])=>team(t,o,D,sq,when,stg,lu&&lu.ok?lu[t.id]:null));
  const rw=t=>uniq([...t.last,...t.league]).map(e=>{const d=D.get(e.id);return d&&d[t.id]&&d[t.id].pl.length>=11?{m:d[t.id],r:d[e.op]||{}}:null}).filter(Boolean).slice(0,15),wx=rw(X),wy=rw(Y);prog(1,1,'Mirando jugadores…');[X.ju,Y.ju]=await Promise.all([jug(X,wx,wy,lu&&lu.ok?lu[X.id]:null,when),jug(Y,wy,wx,lu&&lu.ok?lu[Y.id]:null,when)]);
  for(const j of[...X.ju,...Y.ju])ajusta(j,od&&od.dk.get(j.id));
- const h=uniq([...allA,...allB.filter(e=>e.op===A.id).map(e=>({...e,op:Bt.id,home:!e.home,gf:e.ga,ga:e.gf}))]).filter(e=>e.op===Bt.id&&played(e)&&e.t<end).slice(0,6);
+ const hh=uniq([...allA,...allB.filter(e=>e.op===A.id).map(e=>({...e,op:Bt.id,home:!e.home,gf:e.ga,ga:e.gf}))]).filter(e=>e.op===Bt.id&&played(e)&&e.t<end).slice(0,10),h=hh.slice(0,6);
  X.duel=duels(X,Y);Y.duel=duels(Y,X);
  // si el calendario dice que B es local, se le da la vuelta
  const swap=fx&&!fx.home;const est=k=>{const m=(a,b)=>a==null||b==null?null:(a+b)/2,p=m(X.f[k],Y.c[k]),q=m(Y.f[k],X.c[k]);return p==null||q==null?null:p+q};
- return{L:swap?Y:X,R:swap?X:Y,fx,lu,od,when,cut,bad,N,h:h.map(e=>swap?{gf:e.ga,ga:e.gf}:e),est:{sh:est('sh'),co:est('co'),ye:est('ye')}}}
+ const vista={base,D,when,stg,lu,swap,l:{15:base.map(b=>b[0].last),10:base.map(b=>b[0].last.slice(0,10)),5:base.map(b=>b[0].last.slice(0,5)),h2h:[hh,hh.map(e=>({...e,op:A.id,home:!e.home,gf:e.ga,ga:e.gf}))],temp:[past(allA).filter(e=>seasonA.has(e.id)),past(allB).filter(e=>seasonB.has(e.id))]}};
+ return{L:swap?Y:X,R:swap?X:Y,vista,fx,lu,od,when,cut,bad,N,h:h.map(e=>swap?{gf:e.ga,ga:e.gf}:e),est:{sh:est('sh'),co:est('co'),ye:est('ye')}}}
+// Previa con otros partidos: cambia medias, ritmo, rematadores y emparejamientos. Los picks no: están probados con los últimos 15
+const VF=[['15','Últimos 15'],['10','Últimos 10'],['5','Últimos 5'],['h2h','H2H'],['temp','Temporada']];
+async function mira(d,f,prog=()=>{}){const v=d.vista;if(f==='15')return d;if(v[f])return v[f];const l=v.l[f],nd=[...new Map(l.flat().filter(e=>!v.D.get(e.id)).map(e=>[e.id,e])).values()];let n=0,mal=0;
+ await pool(nd,6,async e=>{try{v.D.set(e.id,await match(e))}catch{mal++}prog(++n,nd.length)});
+ let T=v.base.map(([t,o,sq],i)=>team({...t,last:l[i]},o,v.D,sq,v.when,v.stg,v.lu&&v.lu.ok?v.lu[t.id]:null));if(v.swap)T.reverse();
+ const O=[d.L,d.R],K=['last','f','c','sm','gf','ga','o25','btts','cs',...(f==='h2h'?[]:['ok','R'])];T=T.map((t,i)=>({...O[i],...Object.fromEntries(K.map(k=>[k,t[k]]))}));
+ if(f!=='h2h'){T[0].duel=duels(T[0],T[1]);T[1].duel=duels(T[1],T[0])}
+ const est=k=>{const m=(a,b)=>a==null||b==null?null:(a+b)/2,p=m(T[0].f[k],T[1].c[k]),q=m(T[1].f[k],T[0].c[k]);return p==null||q==null?null:p+q},z={...d,L:T[0],R:T[1],vf:f,est:{sh:est('sh'),co:est('co'),ye:est('ye')}};if(!mal)v[f]=z;return z}
 function team(t,o,D,sq,when,stg,hoy){
  const rows=l=>l.map(e=>{const d=D.get(e.id);return d&&d[t.id]?{e,m:d[t.id],r:d[e.op]||{}}:null}).filter(Boolean);
  const R=rows(t.last),f={},c={};for(const k of['sh','so','co','fo','ye','po']){f[k]=avg(R.map(x=>x.m.st&&x.m.st[k]));c[k]=avg(R.map(x=>x.r.st&&x.r.st[k]))}
@@ -260,7 +270,7 @@ function card(d){const{L,R}=d;let o='',y=24;const T=(x,yy,s,z,c='#fff',w=400,a='
   T(x,y+130,t.name,26,'#fff',700,'middle',310);T(x,y+160,[t.rank?`${t.rank}.º (${t.pts} pts)`:'',t.fm].filter(Boolean).join(' · '),20,M,500,'middle',310);T(x,y+186,`Descanso ${n1(t.rest)} días`,20,M,400,'middle',310);
   const w=t.form.length*36-6;t.form.forEach((r,i)=>{const X=x-w/2+i*36;B_(X,y+202,30,30,{V:'#059669',D:'#e11d48',E:'#64748b'}[r],'none',7);T(X+15,y+223,r,17,'#fff',700,'middle')})});y+=262;
  const ro=[['Remates','sh','Conceden'],['Tiros a puerta','so','Conceden'],['Córners','co','Conceden'],['Faltas cometidas','fo','Reciben'],['Tarjetas amarillas','ye','Rival'],['Posesión media','po','']];
- B_(24,y,672,586,'#162136','#2b3a55');T(44,y+36,`MEDIA POR PARTIDO (ÚLTIMOS ${L.last.length===R.last.length?L.last.length:L.last.length+' Y '+R.last.length})`,20,M,700);let q=y+76;
+ B_(24,y,672,586,'#162136','#2b3a55');T(44,y+36,`MEDIA POR PARTIDO (${d.vf==='h2h'?(L.last.length===1?'ÚLTIMO CRUCE':`ÚLTIMOS ${L.last.length} CRUCES`):(d.vf==='temp'?'TEMPORADA: ':'ÚLTIMOS ')+(L.last.length===R.last.length?L.last.length:L.last.length+' Y '+R.last.length)})`,20,M,700);let q=y+76;
  for(const[l,k,s]of ro){const a=L.f[k],b=R.f[k],p=k==='po'?'%':'',v=x=>x==null?'–':(p?Math.round(x):n1(x))+p;T(44,q,v(a),26,G,700);T(360,q,l,22,'#fff',600,'middle');T(676,q,v(b),26,U,700,'end');const W=628,r=a==null||b==null||a+b===0?.5:a/(a+b);B_(44,q+12,W*r-2,10,'#10b981','none',5);B_(44+W*r+2,q+12,W*(1-r)-2,10,'#3b82f6','none',5);if(s)T(360,q+44,`${s} ${n1(L.c[k])} y ${n1(R.c[k])}`,19,M,400,'middle');q+=k==='po'?56:76}
  T(44,q,`Marca ${n1(L.gf)} · Encaja ${n1(L.ga)}`,20,G,600,'start',310);T(676,q,`Marca ${n1(R.gf)} · Encaja ${n1(R.ga)}`,20,U,600,'end',310);
  T(360,q+34,`+2,5 goles: ${L.o25}% y ${R.o25}%   ·   Ambos marcan: ${L.btts}% y ${R.btts}%`,19,'#dfe6f0',500,'middle');T(360,q+60,`Portería a cero: ${L.cs}% y ${R.cs}%`,19,'#dfe6f0',500,'middle');y+=600;
@@ -279,15 +289,21 @@ function card(d){const{L,R}=d;let o='',y=24;const T=(x,yy,s,z,c='#fff',w=400,a='
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 ${y}" width="720" height="${y}" font-family="${FF}" role="img" aria-label="Previa ${es(L.name)} contra ${es(R.name)}"><rect width="720" height="${y}" fill="#0f1829"/>${o}</svg>`}
 const logo=async u=>{try{const r=await fetch(u);if(!r.ok)return null;const b=await r.blob();return await new Promise((k,x)=>{const f=new FileReader;f.onload=()=>k(f.result);f.onerror=x;f.readAsDataURL(b)})}catch{return null}};
 async function png(svg){const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await i.decode();const c=document.createElement('canvas');c.width=i.width*1.5;c.height=i.height*1.5;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/png'))}
-let img=null;
+let img=null,vf='15',vid='',vz=0;
+async function previa(d,f){const me=++vz,B2=$('vf'),N=$('vn'),q=d.vista.l;vf=q[f][0].length&&q[f][1].length?f:'15';
+ B2.replaceChildren(...VF.map(([k,t])=>{const b=el('button','mini'+(k===vf?' on':''),t);b.type='button';b.disabled=!q[k][0].length||!q[k][1].length;b.setAttribute('aria-pressed',String(k===vf));b.onclick=()=>previa(d,k);return b}));
+ N.textContent='';$('sh').hidden=true;const z=await mira(d,vf,(n,t)=>{if(me===vz)N.textContent=`Leyendo partidos… ${n} de ${t}`});if(me!==vz)return;
+ const nh=q.h2h[0].length,sinst=z.L.sm===0||z.R.sm===0;
+ N.textContent=vf==='h2h'?`${nh===1?'Un solo cruce':nh+' cruces'} desde ${new Date(q.h2h[0][nh-1].t).getFullYear()}: son pocos y las plantillas cambian. ${sinst?'No hay estadísticas de esos partidos, solo goles. ':''}Rematadores y emparejamientos siguen con los últimos 15.`:vf==='15'?(nh?'':'No hay cruces recientes entre los dos, por eso H2H está apagado.'):'Los picks no cambian con esto: siguen con los últimos 15.';
+ const svg=card(z);$('out').innerHTML=svg;try{const b=await png(svg);if(me!==vz)return;img=new File([b],`previa ${d.L.name} ${d.R.name}.png`,{type:'image/png'});$('sh').hidden=false}catch{}}
 $('fm').addEventListener('submit',async e=>{e.preventDefault();const me=++run;abre();const st=$('st'),go=$('go');st.className='';$('a')._stop();$('b')._stop();go.disabled=true;$('out').innerHTML='';$('sh').hidden=$('nt').hidden=$('val').hidden=$('al').hidden=$('tb').hidden=true;$('ju').replaceChildren();clearTimeout(again);img=null;
  const prog=(n,t,m)=>{if(me!==run)return;st.innerHTML=`${m}${t>1?` ${n} de ${t}`:''}<progress max="${t}" value="${n}"></progress>`};
  try{prog(0,1,'Buscando equipos…');for(const k of['a','b'])if(!sel[k]){const r=await find($(k).value);if(!r[0])throw Error('NOTEAM:'+$(k).value);sel[k]=r[0];$(k).value=r[0].name}
   if(sel.a.id===sel.b.id)throw Error('SAME');
-  const d=await analyse(sel.a,sel.b,+$('n').value,$('d').value,prog);[d.L.img,d.R.img]=await Promise.all([logo(d.L.logo),logo(d.R.logo)]);if(me!==run)return;
-  d.pk=picks(d);const svg=card(d);$('out').innerHTML=svg;$('nt').hidden=false;const lo=[d.L,d.R].filter(t=>t.sm<t.last.length).map(t=>`${t.name}: ${t.sm} de ${t.last.length} partidos con estadísticas`);
+  const d=await analyse(sel.a,sel.b,15,$('d').value,prog);[d.L.img,d.R.img]=await Promise.all([logo(d.L.logo),logo(d.R.logo)]);if(me!==run)return;
+  d.pk=picks(d);const id=d.L.id+'-'+d.R.id+'-'+(d.cut||'');if(id!==vid){vid=id;vf='15'}$('nt').hidden=false;const lo=[d.L,d.R].filter(t=>t.sm<t.last.length).map(t=>`${t.name}: ${t.sm} de ${t.last.length} partidos con estadísticas`);
   st.textContent=[lo.join('. '),d.bad?`${d.bad} partidos no se pudieron leer`:''].filter(Boolean).join('. ');
-  try{const b=await png(svg);if(me!==run)return;img=new File([b],`previa ${d.L.name} ${d.R.name}.png`,{type:'image/png'});$('sh').hidden=false}catch{}
+  await previa(d,vf);if(me!==run)return;
   panel(d);jpanel(d);ppanel(d);$('tb').hidden=false;tab('pi');
  }catch(x){if(me!==run)return;const m=x.message||'';st.className='err';st.textContent=m.startsWith('NOTEAM:')?`No encuentro «${m.slice(7)}». Prueba con otro nombre y elígelo en la lista.`:m.startsWith('NODATA:')?`No hay suficientes partidos con datos de ${m.slice(7)}.`:m==='SAME'?'Has elegido el mismo equipo dos veces.':'No he podido leer los datos. Comprueba la conexión y vuelve a probar.';console.error(x)}
  go.disabled=false});
@@ -338,7 +354,7 @@ function repasa(){if(!lista.length)return;let n=0,np=0,nm=0;for(const x of lista
  const r=$('rd');r.className='res'+(np?' si':'');r.replaceChildren(el('b','',np?(np===1?'1 pick este día':`${np} picks este día`):'Ningún pick por ahora'),el('p','',nm?`He comparado ${n} cuotas de bet365 en ${nm===1?'1 partido':nm+' partidos'}. ${np?'Están marcados en verde.'+(RG.m<1?' Con tu regla de pago, a la larga se pierde.':''):'Ninguna cumple tus reglas.'}`:'Todavía no hay cuotas para comparar.'))}
 // de la lista al análisis y vuelta (también con el gesto de volver del móvil)
 let run=0;const abre=()=>{if($('home').hidden)return;$('home').hidden=true;$('reg').hidden=true;$('vo').hidden=false;try{history.pushState({p:1},'')}catch{}scrollTo(0,0)};
-const cierra=()=>{if(!$('home').hidden)return;run++;clearTimeout(again);cur2=null;$('go').disabled=false;$('st').textContent='';$('st').className='';for(const i of['tb','al','val','nt','sh','vo'])$(i).hidden=true;$('ju').replaceChildren();$('out').innerHTML='';$('home').hidden=$('reg').hidden=false;$('rh').append(cajaR);$('pi').replaceChildren();repasa();if(Date.now()-visto>18e4)partidos(true)};
+const cierra=()=>{if(!$('home').hidden)return;run++;clearTimeout(again);cur2=null;$('go').disabled=false;$('st').textContent='';$('st').className='';for(const i of['tb','al','val','nt','sh','vo'])$(i).hidden=true;$('ju').replaceChildren();vz++;vid='';$('out').innerHTML='';$('home').hidden=$('reg').hidden=false;$('rh').append(cajaR);$('pi').replaceChildren();repasa();if(Date.now()-visto>18e4)partidos(true)};
 async function elige(a,b,copa,cut){abre();const me=++run;if(copa){$('st').textContent='Buscando equipos…';[a,b]=await Promise.all([a,b].map(async x=>{try{return(await find(x.name)).find(y=>y.id===x.id)||x}catch{return x}}));if(me!==run)return}
  sel.a=a;sel.b=b;$('a').value=a.name;$('b').value=b.name;$('d').value=cut;$('fm').requestSubmit()}
 $('vo').onclick=()=>{if(history.state&&history.state.p)history.back();else cierra()};addEventListener('popstate',cierra);
@@ -422,7 +438,7 @@ function ppanel(d){const o=$('pi'),pk=d.pk,ok=!!(d.lu&&d.lu.ok);o.replaceChildre
   const f=()=>{const q=num(i.value),R1=regla(z.p,q,z.o),k={s:'j',x:'r'}[R1.k]||'p',m=el('span');v.replaceChildren();m.append(el('b',k,{s:'✓ Pick',n:'No es pick',f:'Falta tu cuota',x:'Revisa'}[R1.k]),document.createTextNode(' · '+R1.w));v.append(m);if(R1.k==='s'&&!d.cut&&(z.j?d.gj&&d.fx&&d.fx.t>Date.now():d.g1)){const g=el('button','mini','Guardar');g.type='button';g.onclick=()=>z.j?d.gj(z.j,z.x,q,g):d.g1({...z,q},g);v.append(g)}};i.oninput=f;f()}
  o.append(cajaR)}
 const pon=()=>{$('fp').value=String(RG.p).replace(/^0/,'');$('fq').value=String(RG.q);$('fm2').value=String(RG.m).replace(/^0/,'');$('fa').checked=RG.al};pon();
-for(const i of['fp','fq','fm2','fa'])$(i).onchange=()=>{RG={p:+$('fp').value,q:+$('fq').value,m:+$('fm2').value,al:$('fa').checked};store.set('pv-rg',RG);if($('home').hidden&&cur2){const d=cur2,t=document.querySelector('#tb [aria-current=true]');$('ju').replaceChildren();panel(d);jpanel(d);ppanel(d);$('out').innerHTML=card(d);png(card(d)).then(b=>{img=new File([b],img?img.name:'previa.png',{type:'image/png'})}).catch(()=>{});if(t)tab(t.dataset.t)}else repasa()};
+for(const i of['fp','fq','fm2','fa'])$(i).onchange=()=>{RG={p:+$('fp').value,q:+$('fq').value,m:+$('fm2').value,al:$('fa').checked};store.set('pv-rg',RG);if($('home').hidden&&cur2){const d=cur2,t=document.querySelector('#tb [aria-current=true]');$('ju').replaceChildren();panel(d);jpanel(d);ppanel(d);previa(d,vf);if(t)tab(t.dataset.t)}else repasa()};
 function list(){const c=reg.filter(r=>r.r===0||r.r===1),w=c.filter(r=>r.r).length,b=c.reduce((s,r)=>s+(r.r?r.q-1:-1),0),S=$('rs'),l=$('rl');S.replaceChildren();l.replaceChildren();$('rb').hidden=!reg.length;$('rb').style.display=reg.length?'':'none';
  if(!reg.length){S.append(el('p','note','Aquí verás los picks que guardes y si aciertas de verdad. Pon una cuota y toca Guardar.'));return}
  const g=el('div','st');[[c.length?P0(w/c.length):'–',`Acierto (${w} de ${c.length})`],[c.length?P0(avg(c.map(r=>r.p))):'–','Lo que decía la app'],[(b>0?'+':'')+n1(b),'Unidades ganadas']].forEach(([x,y])=>{const z=el('div');z.append(el('b','',x),el('span','',y));g.append(z)});S.append(g);
