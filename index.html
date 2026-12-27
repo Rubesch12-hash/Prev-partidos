@@ -99,6 +99,7 @@ async function analyse(A,Bt,N,cut,prog){
  const when=fx?fx.t:cut?end:Date.now();
  [X,Y]=[[X,A,squads[0]],[Y,Bt,squads[1]]].map(([t,o,sq])=>team(t,o,D,sq,when,stg,lu&&lu.ok?lu[t.id]:null));
  const rw=t=>uniq([...t.last,...t.league]).map(e=>{const d=D.get(e.id);return d&&d[t.id]&&d[t.id].pl.length>=11?{m:d[t.id],r:d[e.op]||{}}:null}).filter(Boolean).slice(0,15),wx=rw(X),wy=rw(Y);prog(1,1,'Mirando jugadores…');[X.ju,Y.ju]=await Promise.all([jug(X,wx,wy,lu&&lu.ok?lu[X.id]:null,when),jug(Y,wy,wx,lu&&lu.ok?lu[Y.id]:null,when)]);
+ for(const j of[...X.ju,...Y.ju])ajusta(j,od&&od.dk.get(j.id));
  const h=uniq([...allA,...allB.filter(e=>e.op===A.id).map(e=>({...e,op:Bt.id,home:!e.home,gf:e.ga,ga:e.gf}))]).filter(e=>e.op===Bt.id&&played(e)&&e.t<end).slice(0,6);
  X.duel=duels(X,Y);Y.duel=duels(Y,X);
  // si el calendario dice que B es local, se le da la vuelta
@@ -129,7 +130,14 @@ async function lineup(fx){try{const q=await J(B+fx.lg+'/summary?event='+fx.id),o
 const gp=a=>/^G/.test(a)?'G':/^(CD|CB|SW|D$)/.test(a)?'C':/^(LB|RB|LWB|RWB|WB)/.test(a)?'L':/^(F|CF|LF|RF|ST|S$|LW|RW|FW)/.test(a)?'F':/^(AM|LM|RM)/.test(a)?'A':'M';
 const PT={C:[.64,.17,.67,.89,1.4],L:[.64,.16,.84,1,2.1],M:[1,.26,1.28,1.22,2],A:[1.69,.53,1.3,1.2,1.3],F:[2.33,.89,1.27,1.28,.7]},PS={C:[.77,.24,.91,1.72,1.4],L:[1.42,.48,.99,1.45,2.1],M:[1.52,.19,2.02,2.02,2.1],A:[2.35,.77,1.6,1.91,1.4],F:[2.78,1.04,1.99,1.71,.8]},PC={C:[.11,66],L:[.38,70],M:[.43,72],A:[.54,71],F:[.6,71]},LT=[13.9,4.45,11.3,11.4];
 const po=(l,k)=>{let a=0,t=Math.exp(-l);for(let i=0;i<k;i++){a+=t;t*=l/(i+1)}return 1-a};
-// Probado en 160 partidos de Premier: los 460 mejores de remates decían 67,0 % y salió 68,3 %; los 500 de faltas, 77,1 % y 77,0 %. Las entradas no están probadas.
+// Ajuste de los porcentajes. Al elegir las que mejor pagaba DraftKings, la app decía 54 % y salía 44 % en faltas y 40 % en remates: casi siempre tenía razón la casa.
+// AS corrige el cálculo solo (4.045 partidos de diez ligas) y AM lo mezcla con la cuota (801 partidos con cuotas de DraftKings). Ajustado hasta noviembre de 2026 y probado en diciembre.
+// Las entradas (4) usan el ajuste de las faltas cometidas: no están probadas.
+const AS=[[-.035,.922],[-.108,.885],[-.113,.945],[-.085,.926],[-.085,.926]],AM=[[-.313,.332,.564],[-.251,.289,.783],null,[-.262,.541,.521],[-.262,.541,.521]];
+const lgt=p=>Math.log(p/(1-p)),ajp=(k,p,q)=>{p=Math.min(.995,Math.max(.002,p));const m=q&&AM[k],z=m?m[0]+m[1]*lgt(p)+m[2]*lgt(Math.min(.98,1/q)):AS[k][0]+AS[k][1]*lgt(p);return 1/(1+Math.exp(-z))};
+const ajusta=(j,o)=>{const a={};for(const x of j.x){const p=Math.min(a[x.k]??1,ajp(x.k,x.p,o&&o[x.k+' '+x.T]));a[x.k]=p;x.u*=p/x.p;x.p=p}};
+// las mejores: una por jugador, que salga entre el 50 y el 75 %. Con cuota conocida, por lo que paga
+const mejores=(A,ks,n,dk)=>A.filter(j=>j.mi>=360).map(j=>j.x.filter(x=>ks.includes(x.k)&&x.p>=.5&&x.p<=.75&&!(x.k===0&&x.T===1)).map(x=>({j,x,s:dk(j,x)?dk(j,x)*x.p:.9+x.p/50})).sort((a,b)=>b.s-a.s)[0]).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,n);
 const CO='https://sports.core.api.espn.com/v2/sports/soccer/leagues/',stat=(j,n)=>{for(const c of(j.splits||{}).categories||[])for(const x of c.stats||[])if(x.name===n)return x.value;return null},tkm={};
 async function tackles(lg,when,ids){const d=new Date(when),y=d.getFullYear()-(d.getMonth()<6?1:0);await pool(ids.filter(i=>!((lg+i) in tkm)),8,async i=>{try{const c=new AbortController(),k=setTimeout(()=>c.abort(),8000);try{const r=await fetch(`${CO}${lg}/seasons/${y}/types/1/athletes/${i}/statistics`,{signal:c.signal});if(!r.ok)throw 0;const j=await r.json(),t=stat(j,'totalTackles'),m=stat(j,'minutes');tkm[lg+i]=t!=null&&m>0?[t,m]:null}finally{clearTimeout(k)}}catch{tkm[lg+i]=null}})}
 // cuotas: bet365 (ganador, doble oportunidad, goles y goleador) y DraftKings (remates, a puerta, faltas cometidas y entradas)
@@ -259,9 +267,8 @@ function jpanel(d){const T=[d.L,d.R],a=$('al'),o=$('ju'),ok=!!(d.lu&&d.lu.ok);a.
   const i=el('input'),v=el('div','vd'),lb=el('label','','¿Cuánto paga tu casa?');i.inputMode='decimal';i.placeholder='Cuota';i.setAttribute('aria-label','Cuota de '+j.n);
   const calc=()=>{info();v.replaceChildren();const y=num(i.value);if(!y)return;const k=verd(x.p,y),z=el('span');z.append(el('b',k,{p:'Pasa',j:'Juega',r:'Revisa'}[k]),document.createTextNode(' · '+(k==='p'?'paga poco para lo que sale':k==='r'?'paga demasiado: mira que sea la misma apuesta':`paga un ${Math.round((x.p*y-1)*100)} % más de lo justo`)));v.append(z);if(can){const b=el('button','mini','Guardar');b.type='button';b.onclick=()=>save(j,x,y,b);v.append(b)}};
   se.onchange=()=>{x=j.x[+se.value];pinta();calc()};i.oninput=calc;calc();bd.append(ca,se,lb,i,v);w.append(su,bd);return w};
- // mejores: una por jugador, que salga entre el 50 y el 85 %, dando más peso a las que mejora el sustituto
- const hay=k=>!!d.od&&A.some(j=>j.x.some(x=>x.k===k&&dk(j,x)));let uno=true;for(const[tt,ks,n]of[['Remates',[0,1],4],['Faltas recibidas y cometidas',[2,3],4],['Entradas',[4],3]]){const B1=A.filter(j=>j.mi>=360).map(j=>j.x.filter(x=>ks.includes(x.k)&&!lejos(j,x)&&x.p>=(dk(j,x)?.4:.5)&&x.p<=.85&&!(x.k===0&&x.T===1)).map(x=>({j,x,s:dk(j,x)?dk(j,x)*x.p:hay(x.k)?.5:.9+(x.p-x.u)/2})).sort((a,b)=>b.s-a.s)[0]).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,n);if(!B1.length)continue;
-  o.append(el('h2','',tt));if(uno)o.append(el('p','note','Cuenta lo que haga el titular más lo que haga quien entre por él.'+(d.od&&d.od.dk.size?' Van primero las que mejor paga DraftKings para lo que salen. Mira si bet365 llega a la cuota indicada.':'')));if(ks[0]===4)o.append(el('p','note','Menos fiable: las entradas aún no las he podido probar con partidos pasados.'));B1.forEach((c,i)=>{o.append(card(c.j,c.x,uno,uno));uno=false})}
+ let uno=true;for(const[tt,ks,n]of[['Remates',[0,1],4],['Faltas recibidas y cometidas',[2,3],4],['Entradas',[4],3]]){const B1=mejores(A,ks,n,dk);if(!B1.length)continue;
+  o.append(el('h2','',tt));if(uno)o.append(el('p','note','Cuenta lo que haga el titular más lo que haga quien entre por él.'+(d.od&&d.od.dk.size?' El porcentaje ya tiene en cuenta la cuota de DraftKings. Juega solo si tu casa llega a la cuota indicada: casi nunca llega.':'')));if(ks[0]===4)o.append(el('p','note','Menos fiable: las entradas aún no las he podido probar con partidos pasados.'));B1.forEach((c,i)=>{o.append(card(c.j,c.x,uno,uno));uno=false})}
  if(uno)o.append(el('p','note','Hoy ningún jugador llega al 50 % en una línea que merezca la pena.'));else o.append(el('h2','','Todos los jugadores'));
  for(const t of T){if(!(t.ju||[]).length)continue;const w=el('details'),n=[...t.ju].sort((a,b)=>b.x[1].p-a.x[1].p);w.append(el('summary','',`${ok?'Titulares':'Once probable'} · ${t.name}`));n.forEach(j=>w.append(card(j)));o.append(w)}
  o.append(el('p','note','El sustituto es una previsión: acierto el nombre exacto unas 4 de cada 10 veces. El porcentaje ya tiene en cuenta a los demás que podrían entrar.'))}

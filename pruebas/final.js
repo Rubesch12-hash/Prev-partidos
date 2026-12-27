@@ -1,0 +1,5 @@
+// comprueba el código publicado sobre los partidos ya cargados
+window.final=async sha=>{const h=await(await fetch('https://raw.githubusercontent.com/Rubesch12-hash/Prev-partidos/'+sha+'/index.html')).text(),N=new Function(h.slice(h.indexOf("'use strict'"),h.lastIndexOf('</script>'))+';return{ajusta,mejores}')(),D=W.filter(f=>f.r.m.t>=Date.UTC(2026,11,1)),G=new Map();
+for(const f of D){const g=G.get(f.r.m)||G.set(f.r.m,new Map()).get(f.r.m);if(!g.has(f.j.id))g.set(f.j.id,{...f.j,x:[]});const x={...f.x,y:f.y,q:f.q};g.get(f.j.id).x.push(x)}
+const T={};for(const[m,g]of G){const A=[...g.values()];for(const j of A)N.ajusta(j,m.dk.get(j.id));for(const[n,ks]of[['remates',[0,1]],['faltas',[2,3]]])for(const c of N.mejores(A,ks,4,(j,x)=>x.q))(T[n]||(T[n]=[])).push({x:c.x,y:c.x.y,q:c.x.q,t:m.t})}
+for(const n in T){cal(n,T[n]);roi('  ',T[n].filter(f=>f.q));cal('  26dic',T[n].filter(f=>f.t>=Date.UTC(2026,11,26)));const l=T[n];L('  minima media '+(l.reduce((s,f)=>s+1.08/f.x.p,0)/l.length).toFixed(2)+' llegan '+l.filter(f=>f.q&&f.q*f.x.p>=1.08).length)}};
