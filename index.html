@@ -36,11 +36,18 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .pa.ok{border:2px solid #34d399}.pa .pk{grid-column:2/-1;color:#34d399;font-size:14px;font-weight:700;padding-top:4px}
 .res{border-radius:14px;padding:14px 16px;background:#132039;border:1px solid #2b3a55;margin:12px 0}.res.si{border:2px solid #34d399;background:#0d3b30}.res b{display:block;font-size:19px}.res p{margin:6px 0 0;font-size:15px}.res small{color:#a9b5c7;font-size:13px;display:block}
 #rg{border:1px solid #2b3a55;border-radius:14px;padding:4px 14px;margin-top:14px}#rg select{margin-bottom:12px}#rg .note{margin:2px 0 12px}#pi h2{margin-top:22px}
-#bus{margin-top:14px}#bus form{margin:8px 0 4px}#vo{margin-bottom:4px}
+#bus{margin-top:14px}#hv{grid-template-columns:1fr 1fr}#vs select,#vs input{margin-bottom:12px}#vs h2{margin-top:20px}.pt{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid #22304a;padding:10px 0}.pt small{display:block;color:#a9b5c7;font-size:13px}.go2{height:46px;border:1px solid #34435c;border-radius:10px;background:#1d2a40;color:#fff;font-weight:600;width:100%}.go2:disabled{opacity:.5}#bus form{margin:8px 0 4px}#vo{margin-bottom:4px}
 </style></head><body><main>
 <header><h1>Previa de partido</h1><a href="basket.html">Ir a NBA</a></header>
 <div id="home"><div class="nb"><button class="mini" type="button" id="ant" aria-label="Día anterior">‹</button><label class="dl"><b id="dt"></b><input type="date" id="dia" aria-label="Elegir día"></label><button class="mini" type="button" id="sig" aria-label="Día siguiente">›</button></div>
-<div class="res" id="rd" role="status" hidden></div><div id="rh"><details id="rg"><summary>Reglas y filtros</summary>
+<nav class="tb" id="hv" aria-label="Qué quieres ver"><button type="button" data-v="vp" aria-current="true">Partidos</button><button type="button" data-v="vs" aria-current="false">Supercuota</button></nav>
+<div id="vs" hidden><p class="note">Monta la apuesta tal como la ofrece tu casa, escribe lo que paga y te digo si compensa.</p>
+<label for="sp">Partido</label><select id="sp"></select>
+<div id="s1"><label for="sq">Qué tiene que pasar</label><select id="sq"></select></div>
+<div id="s2" hidden><label for="sn">Apuesta</label><input id="sn" placeholder="Ej. Haaland marca"><label for="so">Lo que paga normalmente</label><input id="so" inputmode="decimal" placeholder="Ej. 2,00"></div>
+<button type="button" class="go2" id="sa1">Añadir a la apuesta</button>
+<div id="sl"></div><div id="s3" hidden><label for="sc">Lo que paga la supercuota</label><input id="sc" inputmode="decimal" placeholder="Ej. 3,50"></div><div id="sr" role="status"></div></div>
+<div id="vp"><div class="res" id="rd" role="status" hidden></div><div id="rh"><details id="rg"><summary>Reglas y filtros</summary>
 <label for="fp">Que salga al menos</label><select id="fp"><option value=".3">30 %</option><option value=".4">40 %</option><option value=".5">50 %</option><option value=".6">60 %</option><option value=".7">70 %</option></select>
 <label for="fq">Cuota mínima</label><select id="fq"><option value="1.2">1,20</option><option value="1.5">1,50</option><option value="1.8">1,80</option><option value="2">2,00</option><option value="2.5">2,50</option></select>
 <label for="fm2">Lo que tiene que pagar</label><select id="fm2"><option value="1.05">Un 5 % más de lo justo</option><option value="1.02">Un 2 % más de lo justo</option><option value="1">Lo justo o más</option><option value=".97">Un 3 % menos (a la larga pierde)</option></select>
@@ -53,7 +60,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 <div class="f"><label for="b">Equipo visitante</label><input id="b" placeholder="Ej. Betis" required><div class="sug" id="sb" hidden></div></div>
 <div class="two"><div class="f"><label for="n">Partidos a mirar</label><select id="n"><option value="5">Últimos 5</option><option value="10">Últimos 10</option><option value="15" selected>Últimos 15</option></select></div>
 <div class="f"><label for="d">Datos hasta (opcional)</label><input id="d" type="date"></div></div>
-<button class="go" id="go">Analizar</button></form></details></div>
+<button class="go" id="go">Analizar</button></form></details></div></div>
 <button class="mini" type="button" id="vo" hidden>‹ Volver a los partidos</button>
 <div id="st" role="status"></div><div id="al" hidden></div>
 <nav class="tb" id="tb" aria-label="Secciones" hidden><button type="button" data-t="pi">Picks</button><button type="button" data-t="ju">Jugadores</button><button type="button" data-t="pv">Previa</button><button type="button" data-t="vl">Partido</button></nav>
@@ -169,6 +176,16 @@ const pois=m=>{const a=[Math.exp(-m)];for(let k=1;k<13;k++)a[k]=a[k-1]*m/k;retur
 function mercado(h,x,a,ln,ov,un){if(!(h>1&&x>1&&a>1))return null;const[p1,px,p2]=limpia([h,x,a]),g=ln%1===.5&&ov>1&&un>1?limpia([ov,un])[0]:null,M={p1,px,p2,ln:g==null?null:+ln,po:g};
  let bx=1.4,by=1.2,st=.35,best=9;const er=(u,v)=>{const A=pois(u),B1=pois(v);let w=0,l=0,o=0;for(let i=0;i<13;i++)for(let j=0;j<13;j++){const q=A[i]*B1[j];if(i>j)w+=q;else if(i<j)l+=q;if(i+j>ln)o+=q}return(w-p1)**2+(l-p2)**2+(g==null?.02*(u+v-2.7)**2:(o-g)**2)};
  for(let n=0;n<5;n++){const cx0=bx,cy0=by;for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){const u=cx0+i*st,v=cy0+j*st;if(u<.1||v<.1||u>6||v>6)continue;const e=er(u,v);if(e<best){best=e;bx=u;by=v}}st/=3.2}M.la=bx;M.lb=by;return M}
+// Probabilidad de cada marcador: parte de los goles esperados y se ajusta para que ganador y goles den justo lo que dice el mercado. TH sube un poco los marcadores en que marcan los dos
+const TH=1.15; // en 5.476 partidos: marcan los dos 55,0 % y salió 55,3 %; gana el local y marcan los dos 21,2 % y 20,7 %; gana el local sin encajar 23,0 % y 22,9 %
+function rejilla(M,th=TH){if(M.gr&&M.th===th)return M.gr;const A=pois(M.la),B1=pois(M.lb),g=A.map((p,i)=>B1.map((q,j)=>p*q*(i&&j?th:1))),aj=(L)=>{const s=L.map(()=>0);g.forEach((r,i)=>r.forEach((v,j)=>{s[L.findIndex(x=>x[0](i,j))]+=v}));g.forEach((r,i)=>r.forEach((v,j)=>{const k=L.findIndex(x=>x[0](i,j));r[j]=v*L[k][1]/s[k]}))};
+ for(let n=0;n<8;n++){aj([[(i,j)=>i>j,M.p1],[(i,j)=>i===j,M.px],[()=>true,M.p2]]);if(M.po!=null)aj([[(i,j)=>i+j>M.ln,M.po],[()=>true,1-M.po]])}M.th=th;return M.gr=g}
+const suma=(g,f)=>{let s=0;g.forEach((r,i)=>r.forEach((v,j)=>{if(f(i,j))s+=v}));return s};
+// apuestas que se pueden comprobar con el mercado: [clave, nombre, condición]
+const BETS=(H,A)=>[['Ganador',[['1',`Gana ${H}`,(h,a)=>h>a],['X','Empate',(h,a)=>h===a],['2',`Gana ${A}`,(h,a)=>a>h],['1X',`${H} o empate`,(h,a)=>h>=a],['X2',`${A} o empate`,(h,a)=>a>=h],['12','No hay empate',(h,a)=>h!==a]]],
+ ['Goles del partido',[...[.5,1.5,2.5,3.5,4.5].flatMap(n=>[['+'+n,`Más de ${n1(n)} goles`,(h,a)=>h+a>n],['-'+n,`Menos de ${n1(n)} goles`,(h,a)=>h+a<n]]),['bs','Marcan los dos',(h,a)=>h>0&&a>0],['bn','No marcan los dos',(h,a)=>!(h&&a)]]],
+ ['Goles de un equipo',[['h1',`${H} marca`,h=>h>0],['h2',`${H} marca 2 o más`,h=>h>1],['h3',`${H} marca 3 o más`,h=>h>2],['a1',`${A} marca`,(h,a)=>a>0],['a2',`${A} marca 2 o más`,(h,a)=>a>1],['a3',`${A} marca 3 o más`,(h,a)=>a>2]]],
+ ['Victoria con algo más',[['1d',`Gana ${H} por 2 o más`,(h,a)=>h-a>1],['2d',`Gana ${A} por 2 o más`,(h,a)=>a-h>1],['1c',`Gana ${H} sin encajar`,(h,a)=>h>a&&!a],['2c',`Gana ${A} sin encajar`,(h,a)=>a>h&&!h]]]];
 const opc=M=>({'r 1':M.p1,'r X':M.px,'r 2':M.p2,'r 1X':M.p1+M.px,'r X2':M.p2+M.px,...(M.po==null?{}:{['g + '+M.ln]:M.po,['g - '+M.ln]:1-M.po})});
 const demk=z=>z?mercado(us((z.homeTeamOdds||{}).moneyLine),us((z.drawOdds||{}).moneyLine),us((z.awayTeamOdds||{}).moneyLine),z.overUnder,us(z.overOdds),us(z.underOdds)):null;
 const cuo365=z=>{const b={},t=(z&&z.bettingOdds||{}).teamOdds||{},v=n=>fr((t['preMatch'+n]||{}).value);
@@ -206,7 +223,7 @@ const hit=(k,m)=>{const[g,o,x]=k.split(' '),h=m.gh,a=m.ga;if(g==='r')return{1:h>
 function picks(d){const{L,R}=d;if(Math.min(L.last.length,R.last.length)<5)return null;const same=L.slug===R.slug&&(!d.fx||d.fx.lg===L.slug),la0=same?LA[L.slug]:null;
  const po=m=>{const a=[Math.exp(-m)];for(let k=1;k<13;k++)a[k]=a[k-1]*m/k;return a},sh=v=>.8*v+.2*1.35;
  const mk=d.od&&d.od.m,la=po(mk?mk.la:sh((L.gf+R.ga)/2)*1.08),lb=po(mk?mk.lb:sh((R.gf+L.ga)/2)*.92),l=n=>String(n).replace('.',','),C=[];
- const gp=f=>{let s=0;la.forEach((p,i)=>lb.forEach((q,j)=>{if(f(i,j))s+=p*q}));return s};
+ const gr=mk?rejilla(mk):null,gp=f=>{if(gr)return suma(gr,f);let s=0;la.forEach((p,i)=>lb.forEach((q,j)=>{if(f(i,j))s+=p*q}));return s};
  const go=(n,g,k)=>{const f=(a,b)=>hit(k,{gh:a,ga:b});C.push({n,g,k,f,p:gp(f)})};
  go(`Gana ${L.name}`,'r','r 1');go('Empate','r','r X');go(`Gana ${R.name}`,'r','r 2');go(`${L.name} o empate`,'r','r 1X');go(`${R.name} o empate`,'r','r X2');
  for(const k of[1.5,2.5,3.5]){go(`Más de ${l(k)} goles`,'g','g + '+k);go(`Menos de ${l(k)} goles`,'g','g - '+k)}
@@ -225,9 +242,9 @@ function picks(d){const{L,R}=d;if(Math.min(L.last.length,R.last.length)<5)return
  // Con el mercado de referencia, en 4.462 partidos de once ligas: pick fuerte 46,9 % y salió 47,6 %; combi de tres 33,1 % y 33,4 %; suave 74,8 % y 75,3 %
  // fuertes: el más probable a cuota 2 o más, y la combinada de tres más probable a cuota 3 o más. Fuera si bet365 lo ve bastante menos probable
  const b3=c=>d.od&&d.od.b[c.k]||null,F=C.filter(c=>(c.g==='g'||c.g==='r')&&c.p>=.33&&c.p<=.5&&!(b3(c)&&c.p>1/b3(c)+.07)).sort((a,b)=>b.p-a.p),su=F[0]?{...F[0],q:b3(F[0])}:null;
- const ks=C.filter(c=>c.p>=.52&&c.p<=.85&&!(b3(c)&&c.p>1/b3(c)+.07)),gr=[...new Set(ks.map(c=>c.g))],T3=[];
+ const ks=C.filter(c=>c.p>=.52&&c.p<=.85&&!(b3(c)&&c.p>1/b3(c)+.07)),gs=[...new Set(ks.map(c=>c.g))],T3=[];
  const mete=l=>{const p=P(l);if(p<=.333&&p>=.15&&p<Math.min(...l.map(c=>c.p))*.8)T3.push({s:l,p})};
- for(let a=0;a<gr.length;a++)for(let b=a+1;b<gr.length;b++)for(let c=b+1;c<gr.length;c++)for(const x of ks)if(x.g===gr[a])for(const y of ks)if(y.g===gr[b])for(const z of ks)if(z.g===gr[c])mete([x,y,z]);
+ for(let a=0;a<gs.length;a++)for(let b=a+1;b<gs.length;b++)for(let c=b+1;c<gs.length;c++)for(const x of ks)if(x.g===gs[a])for(const y of ks)if(y.g===gs[b])for(const z of ks)if(z.g===gs[c])mete([x,y,z]);
  T3.sort((a,b)=>b.p-a.p);return{one,mix:mix[0]||null,C,su,cf:T3[0]||null}}
 /* ---------- tarjeta (SVG) ---------- */
 const G='#34d399',U='#7cb0ff',M='#a9b5c7',O='#fbbf24',K='#fda4af';const cx=document.createElement('canvas').getContext('2d'),FF="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -289,7 +306,7 @@ async function partidos(callado){const me=++vez,hoy=iso(new Date()),D=new Date(d
   for(const e of l.sort((a,b)=>(a.status.type.state==='post')-(b.status.type.state==='post')||new Date(a.date)-new Date(b.date))){const k=e.competitions[0],f=w=>k.competitors.find(x=>x.homeAway===w),H=f('home'),A=f('away'),s=e.status.type;if(!H||!A)continue;const T=x=>({id:x.team.id,name:x.team.displayName,abbr:x.team.abbreviation||x.team.displayName.slice(0,3).toUpperCase(),league:g,logo:x.team.logo||`https://a.espncdn.com/i/teamlogos/soccer/500/${x.team.id}.png`}),t=new Date(e.date);
    const b=el('button','pa');b.type='button';const hr=el('span','h'+(s.state==='in'?' vi':''),s.state==='pre'?(/POSTPONED|CANCEL/.test(s.name)?'Aplaz.':t.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})):s.state==='in'?(s.name==='STATUS_HALFTIME'?'Desc.':e.status.displayClock||'En juego'):s.completed?'Final':'Aplaz.'),q=el('span','t');
    for(const x of[H,A]){const w=el('span'),i=new Image();i.src=T(x).logo;i.alt='';i.loading='lazy';i.onerror=()=>i.remove();w.append(i,el('i','',x.team.shortDisplayName||x.team.displayName));q.append(w)}b.append(hr,q);
-   if(s.state==='pre'){const o=(k.odds||[]).find(Boolean)||{},M=o.moneyline||{},ml=(a,z)=>us((a||{}).moneyLine??((M[z]||{}).close||{}).odds),v=[ml(o.homeTeamOdds,'home'),ml(o.drawOdds,'draw'),ml(o.awayTeamOdds,'away')],O=v.map(x=>{const y=el('span','o dk',x?c2(x):'–');b.append(y);return y});pend.push({g,id:e.id,O,b,H:T(H).name,A:T(A).name})}
+   if(s.state==='pre'){const o=(k.odds||[]).find(Boolean)||{},M=o.moneyline||{},ml=(a,z)=>us((a||{}).moneyLine??((M[z]||{}).close||{}).odds),v=[ml(o.homeTeamOdds,'home'),ml(o.drawOdds,'draw'),ml(o.awayTeamOdds,'away')],O=v.map(x=>{const y=el('span','o dk',x?c2(x):'–');b.append(y);return y});pend.push({g,id:e.id,O,b,H:T(H).name,A:T(A).name,t:+t,h:t.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})})}
    else b.append(el('span','m',`${H.score??''}-${A.score??''}`));
    b.onclick=()=>elige(T(H),T(A),c,s.completed?iso(t):'');nodos.push(b)}}
  caja.replaceChildren(...nodos);
@@ -297,8 +314,26 @@ async function partidos(callado){const me=++vez,hoy=iso(new Date()),D=new Date(d
  if(!nodos.length&&mal===LG.length){const b=el('button','mini','Volver a probar');b.type='button';b.onclick=()=>partidos();ls.append(document.createElement('br'),b)}
  lista=pend;$('rd').hidden=!pend.length;$('rd').className='res';$('rd').replaceChildren(el('b','','Buscando picks…'));
  await pool(pend,6,async x=>{if(me!==vez)return;try{const I=(await J(`${CO}${x.g}/events/${x.id}/competitions/${x.id}/odds?limit=50`,0)).items||[];if(me!==vez)return;x.c=cuo365(I.find(y=>y.provider.id==='2000'));x.M=demk(I.find(y=>y.provider.id==='100'));const v=['r 1','r X','r 2'].map(k=>x.c[k]);if(v.every(Boolean))x.O.forEach((y,i)=>{y.textContent=c2(v[i]);y.className='o'})}catch{}});
- if(me===vez)repasa()}
+ if(me===vez){repasa();slista()}}
 let lista=[];
+// Supercuota: calcula lo que sale con el mercado de referencia y lo compara con lo que paga
+let patas=[];
+const OTRA=.75; // en apuestas de jugadores salía un 22-27 % menos de lo que decía la cuota (801 partidos)
+function slista(){const c=$('sp'),v=c.value,t=new Map();c.replaceChildren();for(const x of lista)if(x.M){const n=(LG.find(l=>l[0]===x.g)||[])[1]||'';if(!t.has(n)){const g=el('optgroup');g.label=n;t.set(n,g);c.append(g)}const o=el('option','',`${x.h} · ${x.H} - ${x.A}`);o.value=x.id;t.get(n).append(o)}
+ const g=el('optgroup'),o=el('option','','Jugador, córners, tarjetas u otra');g.label='Sin elegir partido';o.value='otra';g.append(o);c.append(g);if([...c.options].some(o=>o.value===v))c.value=v;sapu()}
+function sapu(){const x=lista.find(x=>x.id===$('sp').value),q=$('sq'),v=q.value;$('s1').hidden=!x;$('s2').hidden=!!x;q.replaceChildren();if(!x)return;for(const[n,l]of BETS(x.H,x.A)){const g=el('optgroup');g.label=n;for(const[k,m,f]of l){const o=el('option','',`${m} · ${P0(suma(rejilla(x.M),f))}`);o.value=k;g.append(o)}q.append(g)}if([...q.options].some(o=>o.value===v))q.value=v}
+function scalc(){let p=1,otra=false;const m=new Map();for(const x of patas){if(x.f){if(!m.has(x.id))m.set(x.id,{M:x.M,l:[]});m.get(x.id).l.push(x.f)}else{p*=x.p;otra=true}}for(const{M,l}of m.values())p*=suma(rejilla(M),(h,a)=>l.every(f=>f(h,a)));return{p,otra,n:m.size}}
+function spinta(){const L1=$('sl'),R=$('sr');L1.replaceChildren();R.replaceChildren();$('s3').hidden=!patas.length;if(!patas.length)return;L1.append(el('h2','','Tu apuesta'));
+ patas.forEach((x,i)=>{const d=el('div','pt'),a=el('div'),b=el('button','mini','Quitar');b.type='button';b.setAttribute('aria-label','Quitar '+x.n);b.onclick=()=>{patas.splice(i,1);spinta()};a.append(el('span','',x.n),el('small','',x.f?`${x.m} · sale un ${P0(x.p)}`:`Paga ${c2(x.q)} · le calculo un ${P0(x.p)}`));d.append(a,b);L1.append(d)});
+ const{p,otra}=scalc();if(p<1e-4){R.append(el('p','note','Esas condiciones no pueden darse a la vez. Quita una.'));return}
+ const need=1.03/p,q=num($('sc').value),c=el('div','res'),caja=(t,...l)=>{c.append(el('b','',t),...l.map(x=>el('p','',x)))};R.append(c);
+ if(!q)caja(`Juégala desde ${c2(Math.ceil(need*100-1e-9)/100)}`,`Sale un ${P0(p)}. Escribe arriba lo que paga.`);
+ else{const v=q*p*100,ok=q>=need-1e-9,raro=v>160;if(ok&&!raro)c.className='res si';caja(raro?'Revísala: paga demasiado':ok?'Juega':'Pasa',`Sale un ${P0(p)}: falla ${Math.min(9,Math.round((1-p)*10))||'menos de 1'} de cada 10.`,`De cada 100 € vuelven ${Math.round(v)} € de media.`,raro?'Mira que sea exactamente la misma apuesta y que el partido sea ese.':ok?'Apuesta poco: aun siendo buena, puede fallar.':`Tendría que pagar ${c2(Math.ceil(need*100-1e-9)/100)} o más.`);
+  if(ok&&!raro){const g=el('button','mini','Guardar');g.type='button';g.style.marginTop='10px';g.onclick=()=>{const f=patas.filter(x=>x.f);reg.unshift({ev:null,lg:null,hid:null,t:f.length?Math.max(...f.map(x=>x.t)):Date.now(),m:'Supercuota',n:patas.map(x=>x.n).join(' + '),k:['sc '+Date.now()],p,q,v:'j',r:null,id:Date.now()});g.textContent=store.set('pv-reg',reg)?'Guardado':'No se ha podido guardar';g.disabled=true;list()};c.append(g)}}
+ if(otra)R.append(el('p','note','En lo que no es ganador o goles le quito un 25 % a lo que dice su cuota normal, porque en jugadores salía más o menos eso menos. Es menos fiable, sobre todo si se mezcla con otra apuesta del mismo partido.'))}
+$('sp').onchange=sapu;$('sc').oninput=spinta;
+$('sa1').onclick=()=>{const x=lista.find(x=>x.id===$('sp').value);if(x){const b=BETS(x.H,x.A).flatMap(g=>g[1]).find(b=>b[0]===$('sq').value);if(!b||patas.some(y=>y.id===x.id&&y.k===b[0]))return;patas.push({id:x.id,M:x.M,k:b[0],n:b[1],f:b[2],t:x.t,m:`${x.H} - ${x.A}`,p:suma(rejilla(x.M),b[2])})}else{const q=num($('so').value);if(!q){$('so').focus();return}patas.push({n:$('sn').value.trim()||'Otra apuesta',q,p:OTRA/q});$('sn').value=$('so').value=''}spinta()};
+for(const b of document.querySelectorAll('#hv button'))b.onclick=()=>{for(const c of document.querySelectorAll('#hv button')){const y=c===b;c.setAttribute('aria-current',String(y));$(c.dataset.v).hidden=!y}if(b.dataset.v==='vs')slista()};
 function repasa(){if(!lista.length)return;let n=0,np=0,nm=0;for(const x of lista){const q=x.b.querySelector('.pk');if(q)q.remove();x.b.classList.remove('ok');if(!x.c||!x.M)continue;const P=opc(x.M),V=Object.keys(x.c).filter(k=>P[k]!=null);if(!V.length)continue;nm++;n+=V.length;const si=V.filter(k=>regla(P[k],x.c[k]).k==='s').sort((a,b)=>P[b]*x.c[b]-P[a]*x.c[a]);if(!si.length)continue;np+=si.length;const k=si[0],[g,a,l]=k.split(' '),t=g==='g'?`${a==='+'?'Más':'Menos'} de ${l.replace('.',',')} goles`:{1:'Gana '+x.H,X:'Empate',2:'Gana '+x.A,'1X':x.H+' o empate',X2:x.A+' o empate'}[a];x.b.classList.add('ok');x.b.append(el('span','pk',`✓ Pick: ${t} a ${c2(x.c[k])}`))}
  const r=$('rd');r.className='res'+(np?' si':'');r.replaceChildren(el('b','',np?(np===1?'1 pick este día':`${np} picks este día`):'Ningún pick por ahora'),el('p','',nm?`He comparado ${n} cuotas de bet365 en ${nm===1?'1 partido':nm+' partidos'}. ${np?'Están marcados en verde.'+(RG.m<1?' Con tu regla de pago, a la larga se pierde.':''):'Ninguna cumple tus reglas.'}`:'Todavía no hay cuotas para comparar.'))}
 // de la lista al análisis y vuelta (también con el gesto de volver del móvil)
