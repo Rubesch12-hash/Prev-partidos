@@ -18,16 +18,16 @@ h1,h2,h3,p{margin:0}h1{font-size:24px;letter-spacing:-.01em}h2{font-size:20px;ma
 .H{color:var(--h)}.A{color:var(--a)}
 .ba{padding:9px 0}.ba div:first-child{display:grid;grid-template-columns:52px 1fr 52px;text-align:center;font-weight:700}.ba div:first-child span{font-weight:400}.ba div:first-child :first-child{text-align:left}.ba div:first-child :last-child{text-align:right}.ba .b{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}.ba .b i{height:8px;border-radius:4px;background:var(--l);overflow:hidden;display:flex}.ba .b i:first-child{justify-content:flex-end}.ba .b u{display:block;border-radius:4px}
 .eq{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--l);margin-top:8px}.eq button{background:none;border:0;border-bottom:3px solid transparent;min-height:48px;color:var(--s);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eq button[aria-pressed=true]{color:var(--t);font-weight:700;border-color:currentColor}
-table{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}th{font-weight:500;color:var(--s);font-size:13px;padding:8px 0;text-align:center}td{padding:9px 0;text-align:center;border-top:1px solid var(--l)}th:first-child,td:first-child{text-align:left;width:36%}td:first-child span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td small{display:block;color:var(--s);font-size:13px}.G{color:#6fdc8c}.P{color:#ff9a9a}tr.md td{font-weight:700;background:var(--c)}tr.md td:first-child{padding-left:8px}.mx{font-weight:700;color:var(--o)}
+table{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}th{font-weight:500;color:var(--s);font-size:13px;padding:8px 0;text-align:center}td{padding:9px 0;text-align:center;border-top:1px solid var(--l)}th:first-child,td:first-child{text-align:left;width:36%}td:first-child span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td small{display:block;color:var(--s);font-size:13px}.G,.pa .m.G{color:#6fdc8c}.P,.pa .m.P{color:#ff9a9a}tr.md td{font-weight:700;background:var(--c)}tr.md td:first-child{padding-left:8px}.mx{font-weight:700;color:var(--o)}
 .casa{border-bottom:1px solid var(--l);padding:14px 0}.casa li{padding:4px 0}.casa table{margin-top:6px}
 .ju{border-bottom:1px solid var(--l);padding:12px 0}.ju .x{display:flex;justify-content:space-between;gap:10px}.ju .x b{min-width:0}.ju .x span{white-space:nowrap;color:var(--o);font-weight:600}.ju .no{color:#ff9a9a}
 progress{width:100%;height:6px;margin-top:8px;accent-color:var(--o)}footer{margin-top:40px}
 </style></head><body><main>
 <div id="v1"><div class="top"><h1>Partidos</h1><a href="basket.html">NBA</a></div>
 <div class="dia"><button type="button" id="ant" aria-label="Día anterior">‹</button><label><b id="dt"></b><input type="date" id="dia" aria-label="Elegir día"></label><button type="button" id="sig" aria-label="Día siguiente">›</button></div>
-<div id="e1" role="status" class="s"></div><div id="li"></div>
+<div id="mo"></div><p class="s" id="bl"></p><div id="e1" role="status" class="s"></div><div id="li"></div>
 <footer class="s">Datos de ESPN y cuotas de bet365 (en gris, de DraftKings). <a href="antigua.html">Abrir la app anterior</a>, con tu registro.</footer></div>
-<div id="v2" hidden><div class="top"><a href="#" id="vo">‹ Partidos</a></div><div id="cab"></div><div id="e2" role="status" class="s"></div><div id="co4"></div><div id="ap"></div>
+<div id="v2" hidden><div class="top"><a href="#" id="vo">‹ Partidos</a></div><div id="cab"></div><div id="e2" role="status" class="s"></div><div id="ap"></div><div id="co4"></div>
 <div id="nu" hidden><h2>Los números</h2><p class="s">Media por partido, sin amistosos.</p><div class="op" id="on"></div><div class="op" id="od"></div><p class="s" id="nn"></p><div id="ll"></div><div id="ba"></div>
 <h2>Partido a partido</h2><div class="eq" id="eq"></div><div id="tb"></div>
 <h2>En casa y fuera</h2><div id="cf"></div>
@@ -56,14 +56,19 @@ function rejilla(M,th=TH){if(M.gr&&M.th===th)return M.gr;const A=pois(M.la),B1=p
 const suma=(g,f)=>{let s=0;g.forEach((r,i)=>r.forEach((v,j)=>{if(f(i,j))s+=v}));return s};
 // apuestas que se pueden comprobar con el mercado: [clave, nombre, condición]
 const BETS=(H,A)=>[['Ganador',[['1',`Gana ${H}`,(h,a)=>h>a],['X','Empate',(h,a)=>h===a],['2',`Gana ${A}`,(h,a)=>a>h],['1X',`${H} o empate`,(h,a)=>h>=a],['X2',`${A} o empate`,(h,a)=>a>=h],['12','No hay empate',(h,a)=>h!==a]]],
- ['Goles del partido',[...[.5,1.5,2.5,3.5,4.5].flatMap(n=>[['+'+n,`Más de ${n1(n)} goles`,(h,a)=>h+a>n],['-'+n,`Menos de ${n1(n)} goles`,(h,a)=>h+a<n]]),['bs','Marcan los dos',(h,a)=>h>0&&a>0],['bn','No marcan los dos',(h,a)=>!(h&&a)]]],
+ ['Goles del partido',[...[.5,1.5,2.5,3.5,4.5,5.5,6.5].flatMap(n=>[['+'+n,`Más de ${n1(n)} goles`,(h,a)=>h+a>n],['-'+n,`Menos de ${n1(n)} goles`,(h,a)=>h+a<n]]),['bs','Marcan los dos',(h,a)=>h>0&&a>0],['bn','No marcan los dos',(h,a)=>!(h&&a)]]],
  ['Goles de un equipo',[['h1',`${H} marca`,h=>h>0],['h2',`${H} marca 2 o más`,h=>h>1],['h3',`${H} marca 3 o más`,h=>h>2],['a1',`${A} marca`,(h,a)=>a>0],['a2',`${A} marca 2 o más`,(h,a)=>a>1],['a3',`${A} marca 3 o más`,(h,a)=>a>2]]],
  ['Victoria con algo más',[['1d',`Gana ${H} por 2 o más`,(h,a)=>h-a>1],['2d',`Gana ${A} por 2 o más`,(h,a)=>a-h>1],['1c',`Gana ${H} sin encajar`,(h,a)=>h>a&&!a],['2c',`Gana ${A} sin encajar`,(h,a)=>a>h&&!h]]]];
 const demk=z=>z?mercado(us((z.homeTeamOdds||{}).moneyLine),us((z.drawOdds||{}).moneyLine),us((z.awayTeamOdds||{}).moneyLine),z.overUnder,us(z.overOdds),us(z.underOdds)):null;
 // La mejor apuesta: la que más sale de las que, a precio justo, pagan al menos lo pedido. En la prueba acertó lo que decía (ver pruebas/mejor.js)
-const NO=new Set(['12','X','+0.5','-0.5','+4.5','-4.5']);
+const NO=new Set(['12','X','+0.5','-0.5','+4.5','-4.5','+5.5','-5.5','+6.5','-6.5']);
 function mejores(M,H,A,min){const g=rejilla(M);return BETS(H,A).flatMap(x=>x[1]).filter(b=>!NO.has(b[0])).map(([k,n,f])=>({k,n,f,p:suma(g,f)})).filter(b=>b.p<=1/min).sort((a,b)=>b.p-a.p)}
-let MIN=store.get('nv-min',1.5);
+// Modo acierto: de las que llegan al acierto pedido, la que más paga; si ninguna llega, la más segura (corta), que no sale en la lista. En 6.685 partidos: 99 % pedido, 910 de 917; 95 %, 97,0 %; 90 %, 92,6 %; 80 %, 83,8 %. MIN<1 es acierto pedido; MIN>1, cuota pedida (ver pruebas/acierto.js)
+function seguras(M,H,A,ob){const l=BETS(H,A).flatMap(x=>x[1]).map(([k,n,f])=>({k,n,f,p:suma(rejilla(M),f)})).sort((a,b)=>a.p-b.p),s=l.filter(b=>b.p>=ob);return s.length?s:[{...l.at(-1),corta:true}]}
+const elegidas=(M,H,A)=>MIN<1?seguras(M,H,A,MIN):mejores(M,H,A,MIN);
+let MIN=store.get('nv-modo',.95);
+// por encima del 95 %, con un decimal y sin redondear hacia arriba
+const PS=p=>p>.95?n1(Math.floor(p*1000+1e-9)/10)+' %':P0(p),justa=p=>n2(Math.ceil(100/p-1e-9)/100);
 /* ---------- partidos del día ---------- */
 const LG=[['eng.1','Premier League'],['esp.1','LaLiga'],['esp.2','Segunda División'],['ita.1','Serie A'],['ger.1','Bundesliga'],['fra.1','Ligue 1'],['uefa.champions','Champions League',1],['uefa.europa','Europa League',1],['uefa.europa.conf','Conference League',1],['esp.copa_del_rey','Copa del Rey',1],['esp.super_cup','Supercopa de España',1],['eng.fa','FA Cup',1],['eng.league_cup','Copa de la Liga inglesa',1],['ita.coppa_italia','Copa Italia',1],['ned.1','Eredivisie'],['por.1','Liga portuguesa'],['eng.2','Championship'],['bel.1','Liga belga'],['sco.1','Liga escocesa'],['tur.1','Superliga turca'],['arg.1','Liga argentina'],['bra.1','Brasileirão'],['conmebol.libertadores','Copa Libertadores',1],['mex.1','Liga MX'],['usa.1','MLS']];
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,hora=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
@@ -77,12 +82,17 @@ async function partidos(callado){const me=++vez,D=new Date(dia+'T12:00'),dd=Math
    const x={id:e.id,lg:g,ln:n,t:+new Date(e.date),H:eqp(f('home')),A:eqp(f('away')),st:s.state,fin:s.completed,txt:s.state==='pre'?(/POSTPONED|CANCEL/.test(s.name)?'Aplaz.':hora(e.date)):s.state==='in'?(s.name==='STATUS_HALFTIME'?'Desc.':e.status.displayClock||'Vivo'):s.completed?'Final':'Aplaz.',v,M:mercado(v[0],v[1],v[2],o.overUnder,us(((t.over||{}).close||{}).odds),us(((t.under||{}).close||{}).odds)),b:{}};
    x.nodo=el('button','pa');x.nodo.type='button';x.nodo.onclick=()=>abre(x);fila(x);lista.push(x);N.push(x.nodo)}}
  $('li').replaceChildren(...N);$('e1').textContent=N.length?'':mal===LG.length?'No he podido cargar los partidos. Comprueba la conexión y cambia de día para reintentar.':'No hay partidos este día en las ligas que sigo.';
- await pool(lista.filter(x=>x.st==='pre'),6,async x=>{if(me!==vez)return;await cuotas(x);if(me===vez)fila(x)})}
+ balance();await pool(lista.filter(x=>x.st==='pre'||x.fin),6,async x=>{if(me!==vez)return;await cuotas(x);if(me===vez){fila(x);balance()}})}
+// cuántas de las elegidas salieron en los partidos ya acabados de ese día
+function balance(){let n=0,t=0,e=0,q=0,pr=0;for(const x of lista){if(!x.M||x.st!=='pre'&&!x.fin)continue;const b=elegidas(x.M,x.H.c,x.A.c)[0];if(!b||b.corta)continue;if(x.st==='pre'){q++;continue}t++;e+=b.p;if(b.f(+x.H.g,+x.A.g))n++}pr=lista.filter(x=>x.st==='pre'&&x.M).length;
+ $('bl').textContent=[MIN<1&&pr?`Por jugar, ${q} de ${pr} partidos tienen una apuesta que llega al ${P0(MIN)}.`:'',t?`Ya acabados: salieron ${n} de ${t} (se esperaban ${n1(e)}).`:MIN<1&&!pr&&lista.some(x=>x.fin&&x.M)?`Ningún partido de este día llegaba al ${P0(MIN)}.`:''].filter(Boolean).join(' ')}
 function cuo365(z){const t=z&&z.bettingOdds&&z.bettingOdds.teamOdds,o={};if(!t)return o;const v=n=>fr((t['preMatch'+n]||{}).value),p=(k,n)=>{const q=v(n);if(q)o[k]=q};p('1','FullTimeResultHome');p('X','FullTimeResultDraw');p('2','FullTimeResultAway');p('1X','DoubleChanceHomeOrDraw');p('X2','DoubleChanceDrawOrAway');p('12','DoubleChanceHomeOrAway');const g=+(t.preMatchOverUnderHandicap||{}).value;if(g%1===.5){p('+'+g,'GoalLineOver');p('-'+g,'GoalLineUnder')}return o}
 async function cuotas(x){try{const I=(await J(`${CO}${x.lg}/events/${x.id}/competitions/${x.id}/odds?limit=50`,0)).items||[];x.b=cuo365(I.find(y=>y.provider.id==='2000'));x.M=demk(I.find(y=>y.provider.id==='100'))||x.M}catch{}}
 function fila(x){const q=el('div');for(const t of[x.H,x.A]){const w=el('span','e');w.append(img(t.logo),el('i','',t.c));q.append(w)}q.style.minWidth=0;x.nodo.replaceChildren(el('span','h'+(x.st==='in'?' vivo':''),x.txt),q);
  if(x.st==='pre'){const b=['1','X','2'].map(k=>x.b[k]),ok=b.every(Boolean);(ok?b:x.v).forEach(v=>x.nodo.append(el('span','q'+(ok?'':' dk'),v?n2(v):'–')))}else x.nodo.append(el('span','r',`${x.H.g??''} - ${x.A.g??''}`));
- const m=x.st==='pre'&&x.M&&mejores(x.M,x.H.c,x.A.c,MIN)[0];if(m)x.nodo.append(el('span','m',`${m.n} · ${P0(m.p)}`))}
+ const m=(x.st==='pre'||x.fin)&&x.M&&elegidas(x.M,x.H.c,x.A.c)[0];if(m&&!m.corta){const y=x.fin?m.f(+x.H.g,+x.A.g):null;x.nodo.append(el('span','m'+(y==null?'':y?' G':' P'),`${y==null?'':y?'✓ ':'✗ '}${m.n} · ${PS(m.p)}`))}}
+// elegir por acierto o por cuota; vale para la lista y para el partido
+function modos(o,f){o.replaceChildren(...[[[.99,'99 %'],[.95,'95 %'],[.9,'90 %'],[.8,'80 %']],[[1.5,'1,50'],[1.8,'1,80'],[2,'2,00'],[2.5,'2,50']]].flatMap((l,i)=>{const w=el('div','op');w.setAttribute('role','group');w.setAttribute('aria-label',i?'Cuota mínima':'Acierto mínimo');for(const[v,t]of l){const b=el('button','',t);b.type='button';b.setAttribute('aria-pressed',String(v===MIN));b.onclick=()=>{MIN=v;store.set('nv-modo',v);for(const y of lista)fila(y);balance();modos($('mo'));f&&f()};w.append(b)}return[el('p','s',i?'O que pague al menos':'Que acierte al menos'),w]}))}
 /* ---------- datos de los equipos ---------- */
 const clk=p=>{const m=/^(\d+)/.exec(((p.clock||{}).displayValue)||'');return m?Math.min(90,+m[1]):90};
 function resumen(s){const T={};for(const t of(s.boxscore&&s.boxscore.teams)||[]){const o={};for(const x of t.statistics||[])o[x.name]=parseFloat(x.displayValue);T[t.team.id]={st:'totalShots'in o?{sh:o.totalShots,so:o.shotsOnTarget,co:o.wonCorners,fo:o.foulsCommitted,ye:o.yellowCards,rd:o.redCards,po:o.possessionPct}:null,pl:[]}}
@@ -149,20 +159,22 @@ let CB=0;function combinada(){const o=$('co4'),x=X,h=filas('H').slice(0,15),a=fi
 /* la mejor apuesta */
 function apuesta(){const o=$('ap'),x=X,h=filas('H').slice(0,15),a=filas('A').slice(0,15);o.replaceChildren(el('h2','','La mejor apuesta'));
  const prop=!x.M,M=modelo(x,h,a);
- const m=mejores(M,x.H.c,x.A.c,MIN),b=m[0],c=el('div','mej');
- c.append(el('p','n',b.n));const d=el('div','d'),dato=(t,v)=>{const s=el('span','s',t+' ');s.append(el('b','',v));s.lastChild.style.color='var(--t)';d.append(s)};dato('Sale',P0(b.p));dato('Pide',n2(Math.ceil(100/b.p-1e-9)/100)+' o más');const q=x.b[b.k];if(q)dato('bet365 paga',n2(q));c.append(d);
+ const m=elegidas(M,x.H.c,x.A.c),b=m[0],c=el('div','mej');
+ c.append(el('p','n',b.n));const d=el('div','d'),dato=(t,v)=>{const s=el('span','s',t+' ');s.append(el('b','',v));s.lastChild.style.color='var(--t)';d.append(s)};dato('Sale',PS(b.p));dato('Pide',justa(b.p)+' o más');const q=x.b[b.k];if(q)dato('bet365 paga',n2(q));c.append(d);
  if(x.fin){const ok=b.f(+x.H.g,+x.A.g);c.append(el('p',ok?'G':'P',ok?'Este partido ya acabó: la apuesta salió.':'Este partido ya acabó: la apuesta falló.'))}const u=el('ul'),pasa=(l,k)=>l.filter(f=>k==='H'?b.f(f.e.gf,f.e.gc):b.f(f.e.gc,f.e.gf)).length;u.append(el('li','',`Le habría salido a ${x.H.c} en ${pasa(h,'H')} de sus últimos ${h.length}, y a ${x.A.c} en ${pasa(a,'A')} de ${a.length}.`));
  const g=rejilla(M),z=[];g.forEach((r,i)=>r.forEach((v,j)=>z.push([v,i+'-'+j])));z.sort((p,q)=>q[0]-p[0]);const eg=[0,0];g.forEach((r,i)=>r.forEach((v,j)=>{eg[0]+=v*i;eg[1]+=v*j}));
  u.append(el('li','',`Goles esperados: ${x.H.c} ${n1(eg[0])}, ${x.A.c} ${n1(eg[1])}. Resultados más probables: ${z.slice(0,3).map(v=>`${v[1]} (${P0(v[0])})`).join(', ')}.`));if(q&&q*b.p<.995)u.append(el('li','s',`bet365 paga menos de lo justo: a la larga se pierde. Mira si otra casa llega a ${n2(Math.ceil(100/b.p-1e-9)/100)}.`));c.append(u);o.append(c);
- const w=el('div','op');for(const v of[1.5,1.8,2,2.5]){const t=el('button','',`Que pague ${n2(v)}`);t.type='button';t.setAttribute('aria-pressed',String(v===MIN));t.onclick=()=>{MIN=v;store.set('nv-min',v);apuesta();for(const y of lista)fila(y)};w.append(t)}o.append(w);
- const f=(t,b1)=>{if(!b1)return;const r=el('div','fi');r.append(el('span','',b1.n),el('b','',P0(b1.p)),el('span','s',`${t}. Pide ${n2(Math.ceil(100/b1.p-1e-9)/100)} o más${x.b[b1.k]?`; bet365 paga ${n2(x.b[b1.k])}`:''}.`));o.append(r)};
+ if(b.corta)o.append(el('p','s',`Ninguna de este partido llega al ${P0(MIN)}. Esta es la más segura que hay.`));
+ if(MIN<1){const fa=Math.round(1/(1-b.p));o.append(el('p','s',`Falla 1 de cada ${fa} veces. A cuota ${justa(b.p)}, un fallo se come lo ganado en ${Math.round(b.p/(1-b.p))} aciertos.`))}
+ const w=el('div');modos(w,apuesta);o.append(w);
+ const f=(t,b1)=>{if(!b1)return;const r=el('div','fi');r.append(el('span','',b1.n),el('b','',PS(b1.p)),el('span','s',`${t}. Pide ${justa(b1.p)} o más${x.b[b1.k]?`; bet365 paga ${n2(x.b[b1.k])}`:''}.`));o.append(r)};
  f('Otra de goles o resultado',m.find(y=>y.k!==b.k&&/^[+-]|^b/.test(y.k)!==/^[+-]|^b/.test(b.k)));for(const[t,k,w1]of[['Córners','co','córners'],['Tarjetas amarillas','ye','amarillas']])f(t,cuenta(h,a,k,w1));
  o.append(el('p','s',prop?'Poisson hecho solo con las medias de los dos equipos: aún no hay cuotas con las que ajustarlo.':'Poisson ajustado con las cuotas de las casas, que en las pruebas acertó más que usar solo las medias.'));o.lastChild.style.marginTop='10px'}
 // córners y amarillas: binomial negativa, acercada a la media de la liga
 const LA={'esp.1':{co:9.71,ye:4.36},'esp.2':{co:9.63,ye:5.12},'eng.1':{co:10.04,ye:3.94},'fra.1':{co:9.68,ye:3.51},'ned.1':{co:10.63,ye:2.97}};
 function lineasDe(h,a,k,w){const m1=(med(h,k)+med(a,k,'r'))/2,m2=(med(a,k)+med(h,k,'r'))/2,dv=l=>{const v=l.filter(f=>f.s&&f.r).map(f=>f.s[k]+f.r[k]),m=avg(v);return v.length<5||!m?null:avg(v.map(z=>(z-m)**2))*v.length/(v.length-1)/m};let m=m1+m2,q=avg([dv(h),dv(a)]);if(!m||q==null)return null;const L=LA[X.lg];if(L){m=(m+L[k])/2;q=1+(q-1)/2+.075}
  const v=Math.min(1.8,Math.max(1.05,q)),r=m/(v-1),z=[Math.pow(1/v,r)];for(let i=1;i<60;i++)z[i]=z[i-1]*(i-1+r)/i*(1-1/v);const C=[];for(const x of k==='co'?[7.5,8.5,9.5,10.5,11.5]:[2.5,3.5,4.5,5.5]){const u=z.slice(0,Math.ceil(x)).reduce((s,p)=>s+p,0);C.push({k:k+'+'+x,n:`Más de ${n1(x)} ${w}`,p:1-u},{k:k+'-'+x,n:`Menos de ${n1(x)} ${w}`,p:u})}return C}
-const cuenta=(h,a,k,w)=>(lineasDe(h,a,k,w)||[]).filter(c=>c.p<=1/MIN).sort((p,q)=>q.p-p.p)[0];
+const cuenta=(h,a,k,w)=>(lineasDe(h,a,k,w)||[]).filter(c=>MIN<1?c.p>=MIN:c.p<=1/MIN).sort((p,q)=>MIN<1?p.p-q.p:q.p-p.p)[0];
 /* números */
 const chips=(o,l,v,f)=>o.replaceChildren(...l.map(([k,t])=>{const b=el('button','',t);b.type='button';b.setAttribute('aria-pressed',String(k===v));b.onclick=()=>f(k);return b})),guarda=()=>store.set('nv-es',{n:ES.n,d:ES.d});
 function numeros(){if(!X||!X.h)return;const h=elige('H'),a=elige('A');
@@ -204,5 +216,6 @@ $('vo').onclick=e=>{e.preventDefault();if(history.state&&history.state.p)history
 const mueve=n=>{const d=new Date(dia+'T12:00');d.setDate(d.getDate()+n);dia=iso(d);partidos()};$('ant').onclick=()=>mueve(-1);$('sig').onclick=()=>mueve(1);$('dia').onchange=e=>{if(e.target.value){dia=e.target.value;partidos()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('v1').hidden&&Date.now()-visto>18e4)partidos(true)});
 try{if(history.state&&history.state.p)history.replaceState(null,'')}catch{}
+modos($('mo'));
 partidos();
 </script></body></html>
