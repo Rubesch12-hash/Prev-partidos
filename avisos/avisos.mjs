@@ -1,10 +1,11 @@
-// Avisa en Telegram cuando una línea de la NBA se mueve de golpe, y apunta si tu casa seguía con la vieja.
+// Avisa en Telegram cuando una línea de la NBA o de la WNBA se mueve de golpe, y apunta si tu casa seguía con la vieja.
 // Las fórmulas son las de la pestaña Caza de basket.html. Nada de esto apuesta: solo avisa y lleva la cuenta.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash, createDecipheriv } from 'node:crypto';
 
-const ENV = process.env, ESPN = ENV.ESPN_BASE || 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
-const CORE = ENV.CORE_BASE || 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/';
+const ENV = process.env, LIGAS = ['nba', 'wnba'];
+const ESPN = l => ENV.ESPN_BASE ? `${ENV.ESPN_BASE}${l}/` : `https://site.api.espn.com/apis/site/v2/sports/basketball/${l}/`;
+const CORE = l => ENV.CORE_BASE ? `${ENV.CORE_BASE}${l}/` : `https://sports.core.api.espn.com/v2/sports/basketball/leagues/${l}/`;
 const TG = ENV.TG_BASE || 'https://api.telegram.org', GH = ENV.GH_BASE || 'https://api.github.com';
 const TOKEN = (ENV.TELEGRAM_TOKEN || '').trim(), REPO = ENV.GITHUB_REPOSITORY, FOTO = '.cache/foto.json';
 const now = () => ENV.NOW ? +new Date(ENV.NOW) : Date.now();
@@ -63,16 +64,16 @@ async function escucha(chat, hasta) {
   if (off) await tg('getUpdates', { offset: off, timeout: 0, allowed_updates: ['message', 'callback_query'] });
 }
 // --- líneas ---
-async function partidos(d) { return ((await J(`${ESPN}scoreboard?dates=${d.replaceAll('-', '')}`)).events || []).map(e => { const c = e.competitions[0].competitors, H = c.find(x => x.homeAway === 'home'), A = c.find(x => x.homeAway === 'away'); return { id: e.id, t: +new Date(e.date), st: e.status.type, H: H.team.displayName, A: A.team.displayName, h: H.team.shortDisplayName || H.team.displayName, a: A.team.shortDisplayName || A.team.displayName, hid: H.team.id, aid: A.team.id } }) }
+async function partidos(d, lg) { return ((await J(`${ESPN(lg)}scoreboard?dates=${d.replaceAll('-', '')}`)).events || []).map(e => { const c = e.competitions[0].competitors, H = c.find(x => x.homeAway === 'home'), A = c.find(x => x.homeAway === 'away'); return { lg, id: e.id, t: +new Date(e.date), st: e.status.type, H: H.team.displayName, A: A.team.displayName, h: H.team.shortDisplayName || H.team.displayName, a: A.team.shortDisplayName || A.team.displayName, hid: H.team.id, aid: A.team.id } }) }
 async function lineas(g, N) {
   const O = {}, put = (k, l, a, b) => { if (l != null && a >= 1.6 && a <= 2.4 && b >= 1.6 && b <= 2.4) O[k] = [l, +a.toFixed(3), +b.toFixed(3)] };
-  const [s, j] = await Promise.all([J(`${ESPN}summary?event=${g.id}`), J(`${CORE}events/${g.id}/competitions/${g.id}/odds/100/propBets?limit=1000`, 1)]);
+  const [s, j] = await Promise.all([J(`${ESPN(g.lg)}summary?event=${g.id}`), J(`${CORE(g.lg)}events/${g.id}/competitions/${g.id}/odds/100/propBets?limit=1000`, 1)]);
   const m = (s.pickcenter || []).find(x => x.total && x.pointSpread), q = (a, b) => m?.[a]?.[b]?.close || {};
   if (m) { put('t', lin(q('total', 'over').line), dec(q('total', 'over').odds), dec(q('total', 'under').odds)); const l = lin(q('pointSpread', 'home').line); put('s', l == null ? null : -l, dec(q('pointSpread', 'home').odds), dec(q('pointSpread', 'away').odds)) }
   const M = new Map(); for (const x of j?.items || []) { const k = ES.findIndex(e => e[0] === x.type?.name), a = (x.athlete?.$ref.match(/athletes\/(\d+)/) || [])[1]; if (k < 0 || !a || !x.odds?.total) continue; const c = a + '.' + k; (M.get(c) || M.set(c, []).get(c)).push(x.odds) }
   for (const [c, l] of M) if (l.length === 2 && l[0].total.value === l[1].total.value) put(c, lin(l[0].total.value), dec(l[0].american?.value), dec(l[1].american?.value));
   const falta = [...M.keys()].some(c => !N[c.split('.')[0]]);
-  if (falta) for (const t of [g.hid, g.aid]) try { for (const a of (await J(`${ESPN}teams/${t}/roster`)).athletes.flatMap(a => a.items || [a])) N[a.id] = a.displayName } catch { /* saldrá en la próxima */ }
+  if (falta) for (const t of [g.hid, g.aid]) try { for (const a of (await J(`${ESPN(g.lg)}teams/${t}/roster`)).athletes.flatMap(a => a.items || [a])) N[a.id] = a.displayName } catch { /* saldrá en la próxima */ }
   return O;
 }
 export function salto(k, v, c) { // línea vieja v, línea actual c
@@ -81,10 +82,12 @@ export function salto(k, v, c) { // línea vieja v, línea actual c
 }
 function texto(g, k, x, N) { const mas = x.s === '+' ? 'Más' : 'Menos', L = l => k === 's' ? sg(x.s === '+' ? -l : l) : n1(l), p = +k.split('.')[1];
   const quien = k === 't' ? 'Total del partido' : k === 's' ? 'Hándicap: ' + (x.s === '+' ? g.H : g.A) : N[k.split('.')[0]], que = k === 's' ? `<b>${L(x.v)}</b>` : `${mas} de <b>${L(x.v)}</b> ${k === 't' ? 'puntos' : ES[p][1]}`;
-  return `⚡ <b>${esc(quien)}</b>\n${esc(g.a)} - ${esc(g.h)}, a las ${hora(g.t)}\n\n${que}\nInteresa si paga <b>${n2(x.q)}</b> o más.\n\n${x.v === x.c ? 'En otra casa la línea es la misma, pero ya paga menos.' : `En otra casa ya va por ${L(x.c)}.`}\nMira tu casa y pulsa lo que veas:` }
+  return `⚡ <b>${esc(quien)}</b>\n${g.lg === 'wnba' ? 'WNBA · ' : ''}${esc(g.a)} - ${esc(g.h)}, a las ${hora(g.t)}\n\n${que}\nInteresa si paga <b>${n2(x.q)}</b> o más.\n\n${x.v === x.c ? 'En otra casa la línea es la misma, pero ya paga menos.' : `En otra casa ya va por ${L(x.c)}.`}\nMira tu casa y pulsa lo que veas:` }
 async function busca(chat) {
   let F; try { F = JSON.parse(readFileSync(FOTO, 'utf8')) } catch { F = {} } const T = now(), d = noche(T); if (F.d !== d) F = { d, L: {}, N: F.N || {} };
-  const G = (await partidos(d)).filter(g => g.st.state === 'pre' && g.t > T + 10 * 6e4), C = []; let n = 0;
+  let E = [], mal = 0; for (const lg of LIGAS) try { E = E.concat(await partidos(d, lg)) } catch (e) { mal++; console.log('Liga sin leer:', lg, e.message) }
+  if (mal === LIGAS.length) throw Error('No se pudo leer ninguna liga');
+  const G = E.filter(g => g.st.state === 'pre' && g.t > T + 10 * 6e4), C = []; let n = 0;
   for (const g of G) try {
     const O = await lineas(g, F.N); n += Object.keys(O).length;
     for (const [k, c] of Object.entries(O)) {
@@ -98,7 +101,7 @@ async function busca(chat) {
   for (const x of C) {
     F.L[x.id] = [...x.now, T]; const quien = x.g.id + '|' + x.k.split('.')[0];
     if (env >= POR_VEZ || hoy.length + env >= MAX || ya.has(quien)) continue; ya.add(quien);
-    const a = { id: (S.n = (S.n || 0) + 1), d, g: x.g.id, k: x.k, s: x.s, l: x.v, c: x.c, p: +x.p.toFixed(3), q: x.q, n: x.k.length < 2 ? (x.k === 't' ? 'Total' : 'Hándicap') : F.N[x.k.split('.')[0]], h: new Date(T).toISOString() };
+    const a = { id: (S.n = (S.n || 0) + 1), d, ...(x.g.lg === 'nba' ? {} : { lg: x.g.lg }), g: x.g.id, k: x.k, s: x.s, l: x.v, c: x.c, p: +x.p.toFixed(3), q: x.q, n: x.k.length < 2 ? (x.k === 't' ? 'Total' : 'Hándicap') : F.N[x.k.split('.')[0]], h: new Date(T).toISOString() };
     await tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: texto(x.g, x.k, x, F.N), reply_markup: teclas(a.id) }); S.avisos.push(a); env++; await guarda();
   }
   mkdirSync('.cache', { recursive: true }); writeFileSync(FOTO, JSON.stringify(F)); console.log(`${G.length} partidos, ${n} líneas, ${C.length} saltos, ${env} avisos.`); return env;
@@ -113,7 +116,7 @@ export function cierra(a, s) {
 }
 async function repasa(chat) {
   const d = noche(now()), P = S.avisos.filter(a => a.d < d && !a.f); if (!P.length) return;
-  for (const a of P) try { const y = cierra(a, await J(`${ESPN}summary?event=${a.g}`)); if (y !== undefined) { a.y = y; a.f = 1 } } catch { /* mañana */ }
+  for (const a of P) try { const y = cierra(a, await J(`${ESPN(a.lg || 'nba')}summary?event=${a.g}`)); if (y !== undefined) { a.y = y; a.f = 1 } } catch { /* mañana */ }
   const R = P.filter(a => a.f); if (!R.length) return; const V = S.avisos.filter(a => a.r === 'v'), B = V.filter(a => a.y === 0 || a.y === 1), T = S.avisos.filter(a => a.r);
   const l = R.map(a => `${a.y == null ? '➖' : a.y ? '✅' : '❌'} ${esc(a.n)}: ${a.k === 's' ? sg(a.s === '+' ? -a.l : a.l) : (a.s === '+' ? 'más' : 'menos') + ' de ' + n1(a.l)}${a.r ? ` · ${DICE[a.r]}${a.casa ? ' en ' + a.casa : ''}` : ' · sin mirar'}`);
   await tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: `<b>Cómo salieron los últimos avisos</b>\n${l.join('\n')}\n\n<b>Llevas ${T.length} de 50 mirados</b>\nTu casa seguía con la vieja: ${V.length}${B.length ? `, y salieron ${B.filter(a => a.y).length} de ${B.length}` : ''}.` }); await guarda();

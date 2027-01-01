@@ -1,4 +1,4 @@
-name: Avisos de líneas NBA
+name: Avisos de líneas NBA y WNBA
 on:
   schedule:
     - cron: '7,22,37,52 17-23 * * *'   # de 18:00 a 1:00 en Madrid (una hora más tarde en verano)
